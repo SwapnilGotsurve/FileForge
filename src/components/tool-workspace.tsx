@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowDown, ArrowDownToLine, ArrowUp, Check, FileText, LoaderCircle, Plus, RotateCcw, Trash2, UploadCloud } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, Check, Eye, EyeOff, FileText, LoaderCircle, Plus, RotateCcw, Trash2, UploadCloud } from "lucide-react";
 import type { ToolDefinition } from "@/lib/tools";
 import { processFiles, type ProcessedFile } from "@/lib/process-pdf";
 import { saveHistoryEntry } from "@/lib/history";
@@ -23,6 +23,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
   const files = useSyncExternalStore(subscribePendingFiles, getPendingFiles, getEmptyPendingFiles);
   const [pageRange, setPageRange] = useState("1");
   const [compressionTargetMB, setCompressionTargetMB] = useState("");
+  const [pdfPassword, setPdfPassword] = useState("");
+  const [pdfPasswordConfirmation, setPdfPasswordConfirmation] = useState("");
+  const [showPdfPassword, setShowPdfPassword] = useState(false);
+  const [showPdfPasswordConfirmation, setShowPdfPasswordConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ProcessedFile | null>(null);
   const [error, setError] = useState("");
@@ -41,6 +45,13 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
       Number.isFinite(compressionTargetValue) &&
       compressionTargetValue > 0 &&
       compressionTargetValue <= files[0].size / 1_000_000);
+  const pdfPasswordBytes = new TextEncoder().encode(pdfPassword).byteLength;
+  const protectPasswordValid =
+    tool.slug !== "protect-pdf" ||
+    (pdfPassword.length > 0 &&
+      pdfPasswordBytes <= 127 &&
+      pdfPassword === pdfPasswordConfirmation);
+  const unlockPasswordValid = tool.slug !== "unlock-pdf" || pdfPassword.length > 0;
 
   function setCompressionTargetFromPercent(percent: number) {
     if (!files[0]) return;
@@ -70,6 +81,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
     if (tool.slug === "compress-pdf" && combined[0]) {
       setCompressionTargetMB((combined[0].size / 1_000_000).toFixed(6));
     }
+    setPdfPassword("");
+    setPdfPasswordConfirmation("");
+    setShowPdfPassword(false);
+    setShowPdfPasswordConfirmation(false);
     setPendingFiles(combined);
   }
 
@@ -81,11 +96,15 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
     try {
       const processed = await processFiles(tool, files, {
         pageRange,
+        pdfPassword,
+        pdfPasswordConfirmation,
         compressionTargetBytes: compressionTargetValid
           ? Math.round(compressionTargetValue * 1_000_000)
           : undefined,
       });
       setResult(processed);
+      setPdfPassword("");
+      setPdfPasswordConfirmation("");
       if (userId) {
         try {
           saveHistoryEntry(userId, {
@@ -123,6 +142,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
     setPendingFiles([]);
     setResult(null);
     setError("");
+    setPdfPassword("");
+    setPdfPasswordConfirmation("");
+    setShowPdfPassword(false);
+    setShowPdfPasswordConfirmation(false);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -138,8 +161,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
     <section className="workspace-card" aria-label={`${tool.name} workspace`}>
       {!result ? (
         <>
+          <div className={`workspace-content ${tool.slug === "protect-pdf" && files.length > 0 ? "workspace-content-protect" : ""}`}>
+          <div className="workspace-upload-column">
           <div
-            className={`upload-zone ${dragging ? "upload-zone-active" : ""}`}
+            className={`upload-zone ${dragging ? "upload-zone-active" : ""} ${tool.slug === "protect-pdf" && files.length > 0 ? "upload-zone-compact" : ""}`}
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={(event) => {
@@ -149,10 +174,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
             }}
           >
             <span className="upload-symbol"><UploadCloud size={25} /></span>
-            <h2>Drop your {tool.category === "Convert PDF" && tool.slug === "jpg-to-pdf" ? "images" : "files"} here</h2>
-            <p>Or choose from your device. Files stay on your device while processing.</p>
+            <h2>{tool.slug === "protect-pdf" && files.length > 0 ? "PDF added" : `Drop your ${tool.category === "Convert PDF" && tool.slug === "jpg-to-pdf" ? "images" : "files"} here`}</h2>
+            <p>{tool.slug === "protect-pdf" && files.length > 0 ? "Choose another PDF to replace this one." : "Or choose from your device. Files stay on your device while processing."}</p>
             <button className="button" type="button" onClick={() => inputRef.current?.click()}>
-              <Plus size={17} /> Choose files
+              <Plus size={17} /> {tool.slug === "protect-pdf" && files.length > 0 ? "Choose another PDF" : "Choose files"}
             </button>
             <input
               ref={inputRef}
@@ -211,6 +236,8 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
             </div>
           )}
 
+          </div>
+          <div className="workspace-options-column">
           {tool.slug === "split-pdf" && files.length > 0 && (
             <label className="field-label" htmlFor="page-range">
               Pages to extract
@@ -281,12 +308,126 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
             </div>
           )}
 
+          {tool.slug === "protect-pdf" && files.length > 0 && (
+            <div className="password-tool-panel">
+              <div className="password-panel-heading">
+                <span className="password-panel-icon"><EyeOff size={18} /></span>
+                <div>
+                  <h2>Protect your PDF</h2>
+                  <p>Set a password required to open this file.</p>
+                </div>
+              </div>
+              <label className="password-field-label" htmlFor="protect-pdf-password">
+                Create password
+                <span className="password-field-wrap">
+                  <input
+                    id="protect-pdf-password"
+                    className="text-input password-field-input"
+                    type={showPdfPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    value={pdfPassword}
+                    onChange={(event) => setPdfPassword(event.target.value)}
+                    disabled={busy}
+                    aria-describedby="protect-pdf-password-hint"
+                  />
+                  <button
+                    className="password-visibility-button"
+                    type="button"
+                    onClick={() => setShowPdfPassword(!showPdfPassword)}
+                    aria-label={showPdfPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPdfPassword}
+                  >{showPdfPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                </span>
+              </label>
+              <small className="password-field-hint" id="protect-pdf-password-hint">
+                Choose any password you prefer (up to 127 UTF-8 bytes). It is processed here and never saved.
+              </small>
+              <label className="password-field-label" htmlFor="protect-pdf-confirm-password">
+                Confirm password
+                <span className="password-field-wrap">
+                  <input
+                    id="protect-pdf-confirm-password"
+                    className="text-input password-field-input"
+                    type={showPdfPasswordConfirmation ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    value={pdfPasswordConfirmation}
+                    onChange={(event) => setPdfPasswordConfirmation(event.target.value)}
+                    disabled={busy}
+                  />
+                  <button
+                    className="password-visibility-button"
+                    type="button"
+                    onClick={() => setShowPdfPasswordConfirmation(!showPdfPasswordConfirmation)}
+                    aria-label={showPdfPasswordConfirmation ? "Hide confirmation password" : "Show confirmation password"}
+                    aria-pressed={showPdfPasswordConfirmation}
+                  >{showPdfPasswordConfirmation ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                </span>
+              </label>
+              {pdfPassword && pdfPasswordBytes > 127 && (
+                <p className="inline-error" role="alert">The password must be 127 UTF-8 bytes or fewer.</p>
+              )}
+              {pdfPasswordConfirmation && pdfPassword !== pdfPasswordConfirmation && (
+                <p className="inline-error" role="alert">The passwords do not match yet.</p>
+              )}
+              <div className="password-security-note" role="note">
+                <strong>AES-256 encryption</strong>
+                <span>Your PDF content stays intact. FileForge cannot recover a forgotten password.</span>
+              </div>
+            </div>
+          )}
+
+          {tool.slug === "unlock-pdf" && files.length > 0 && (
+            <div className="password-tool-panel">
+              <div className="password-panel-heading">
+                <span className="password-panel-icon"><Eye size={18} /></span>
+                <div>
+                  <h2>Remove PDF password</h2>
+                  <p>Enter the password you already use to open this PDF.</p>
+                </div>
+              </div>
+              <label className="password-field-label" htmlFor="unlock-pdf-password">
+                PDF password
+                <span className="password-field-wrap">
+                  <input
+                    id="unlock-pdf-password"
+                    className="text-input password-field-input"
+                    type={showPdfPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={pdfPassword}
+                    onChange={(event) => setPdfPassword(event.target.value)}
+                    disabled={busy}
+                    aria-describedby="unlock-pdf-password-hint"
+                  />
+                  <button
+                    className="password-visibility-button"
+                    type="button"
+                    onClick={() => setShowPdfPassword(!showPdfPassword)}
+                    aria-label={showPdfPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPdfPassword}
+                  >{showPdfPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                </span>
+              </label>
+              <small className="password-field-hint" id="unlock-pdf-password-hint">
+                This removes encryption only when you know the correct password. It does not crack or bypass passwords.
+              </small>
+              <div className="password-security-note" role="note">
+                <strong>Private by design</strong>
+                <span>The password and PDF are processed locally in your browser and are not uploaded.</span>
+              </div>
+            </div>
+          )}
+          </div>
+          </div>
+
           {error && <p className="inline-error" role="alert">{error}</p>}
           <div className="workspace-actions">
             {files.length > 1 && tool.multiple && (
               <span className="order-note">Files are processed in the order shown.</span>
             )}
-            <button className="button process-button" type="button" onClick={runTool} disabled={!files.length || busy || !compressionTargetValid}>
+            <button className="button process-button" type="button" onClick={runTool} disabled={!files.length || busy || !compressionTargetValid || !protectPasswordValid || !unlockPasswordValid}>
               {busy ? <><LoaderCircle className="spin" size={18} /> Processing on this device…</> : <>Process {tool.name} <span aria-hidden="true">→</span></>}
             </button>
           </div>

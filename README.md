@@ -23,6 +23,8 @@ Open http://localhost:3000.
 - **Compress PDF** lets you set a target size with a range control or a direct size entry. It tries lossless optimization first; if that cannot meet the target, it attempts a high-quality image-based version. Image-based compression rasterizes pages, so selectable text, links, and forms are not preserved. If the target would require more quality loss than the high-quality pass allows, the best-quality non-rasterized version is kept and the result says the target was not reached.
 - **JPG to PDF** converts selected JPEG images into one PDF.
 - **PDF to JPG** renders each page and downloads the JPG images as a ZIP archive.
+- **Protect PDF** adds AES-256 password encryption while preserving the PDF content. Passwords are entered and processed in your browser.
+- **Unlock PDF** removes encryption when you provide a password you already know. It does not crack or bypass passwords; AES-128-encrypted files are not currently supported.
 
 Files are limited to 50 MB each, with a maximum of 20 files per selection. Processing happens in the user's browser and may use substantial memory for large documents.
 

@@ -17,7 +17,12 @@ export type ProcessedFile = {
 };
 
 type ProcessableTool = Omit<ToolDefinition, "icon">;
-type ProcessOptions = { pageRange?: string; compressionTargetBytes?: number };
+type ProcessOptions = {
+  pageRange?: string;
+  compressionTargetBytes?: number;
+  pdfPassword?: string;
+  pdfPasswordConfirmation?: string;
+};
 
 const safeBaseName = (filename: string) =>
   filename.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "file";
@@ -186,6 +191,67 @@ export async function processFiles(
           savedPercent,
         },
       };
+    }
+    case "protect-pdf": {
+      const password = options.pdfPassword ?? "";
+      if (!password) throw new Error("Enter a password to protect this PDF.");
+      if (new TextEncoder().encode(password).byteLength > 127) {
+        throw new Error("The PDF password must be 127 UTF-8 bytes or fewer.");
+      }
+      if (password !== options.pdfPasswordConfirmation) {
+        throw new Error("The password and confirmation do not match.");
+      }
+      if (!globalThis.crypto?.subtle) {
+        throw new Error("AES-256 PDF protection requires a secure browser context (HTTPS or localhost).");
+      }
+
+      try {
+        const { encryptPDF } = await import("@pdfsmaller/pdf-encrypt");
+        const protectedBytes = await encryptPDF(new Uint8Array(inputBytes[0]), password, {
+          algorithm: "AES-256",
+        });
+        return {
+          blob: pdfBlob(protectedBytes),
+          filename: `${safeBaseName(files[0].name)}-protected.pdf`,
+          message: "Your PDF is protected with AES-256 encryption. Keep your password safe; it cannot be recovered.",
+        };
+      } catch (cause) {
+        if (
+          cause instanceof Error &&
+          (cause.name === "AlreadyEncryptedError" || cause.message.includes("already password-protected"))
+        ) {
+          throw new Error("This PDF is already password-protected. Remove its existing password before protecting it again.");
+        }
+        throw cause;
+      }
+    }
+    case "unlock-pdf": {
+      const password = options.pdfPassword ?? "";
+      if (!password) throw new Error("Enter the password that opens this PDF.");
+      try {
+        const { decryptPDF, isEncrypted } = await import("@pdfsmaller/pdf-decrypt");
+        const input = new Uint8Array(inputBytes[0]);
+        const encryption = await isEncrypted(input);
+        if (!encryption.encrypted) {
+          throw new Error("This PDF is not password-protected.");
+        }
+        const unlockedBytes = await decryptPDF(input, password);
+        return {
+          blob: pdfBlob(unlockedBytes),
+          filename: `${safeBaseName(files[0].name)}-unlocked.pdf`,
+          message: "Password removed. This unlocked copy can be opened without a password.",
+        };
+      } catch (cause) {
+        if (cause instanceof Error) {
+          if (cause.message.includes("Incorrect password")) {
+            throw new Error("That password is incorrect. Enter the password you use to open this PDF.");
+          }
+          if (cause.message.includes("Unsupported encryption")) {
+            throw new Error("This PDF uses an encryption type that FileForge cannot remove yet (AES-128 is not supported).");
+          }
+        }
+        throw cause;
+      }
     }
     case "jpg-to-pdf": {
       const output = await PDFDocument.create();
