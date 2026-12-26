@@ -47,6 +47,8 @@ export const mongoAuthAdapter: Adapter = {
       passwordHash: null,
       role: roleForEmail(user.email),
       sessionVersion: 0,
+      isDisabled: false,
+      mfaEnabled: false,
       createdAt: now,
       updatedAt: now,
     };

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccountSecuritySettings } from "@/components/auth/account-security-settings";
 import { requireUser } from "@/lib/auth/guards";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile and settings", description: "Your FileForge profile and settings." };
 
 export default async function SettingsPage() {
-  const { user } = await requireUser();
+  const { user } = await requireUser("/settings");
   return (
     <main className="page-shell">
       <div className="simple-page">
@@ -25,6 +26,12 @@ export default async function SettingsPage() {
           <p>To change a password, request a secure reset link sent to your verified email address.</p>
           <Link className="button button-secondary" href="/forgot-password">Reset password</Link>
         </div>
+        <div className="simple-card">
+          <h2>Processing history</h2>
+          <p>Review or clear operation details stored on this device.</p>
+          <Link className="button button-secondary" href="/history">View file history</Link>
+        </div>
+        <AccountSecuritySettings mfaEnabled={user.mfaEnabled === true} userId={user._id.toHexString()} />
       </div>
     </main>
   );

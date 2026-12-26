@@ -11,6 +11,7 @@ const globalForMongo = globalThis as MongoGlobal;
 async function createIndexes(db: Db) {
   await Promise.all([
     db.collection("users").createIndex({ email: 1 }, { unique: true }),
+    db.collection("users").createIndex({ createdAt: -1, _id: -1 }),
     db.collection("accounts").createIndex(
       { provider: 1, providerAccountId: 1 },
       { unique: true },
@@ -18,6 +19,8 @@ async function createIndexes(db: Db) {
     db.collection("auth_tokens").createIndex({ purpose: 1, tokenHash: 1 }, { unique: true }),
     db.collection("auth_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("auth_rate_limits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("admin_audit_logs").createIndex({ createdAt: -1 }),
+    db.collection("admin_audit_logs").createIndex({ actorUserId: 1, createdAt: -1 }),
   ]);
 }
 
@@ -27,10 +30,20 @@ export async function getMongoDb(): Promise<Db> {
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 10_000,
     });
-    globalForMongo.fileForgeMongoClient = client.connect().catch((error: unknown) => {
-      globalForMongo.fileForgeMongoClient = undefined;
-      throw error;
-    });
+    globalForMongo.fileForgeMongoClient = client
+      .connect()
+      .then((connectedClient) => {
+        console.info("MongoDB connected.");
+        return connectedClient;
+      })
+      .catch((error: unknown) => {
+        console.error(
+          "MongoDB connection failed:",
+          error instanceof Error ? error.name : "UnknownError",
+        );
+        globalForMongo.fileForgeMongoClient = undefined;
+        throw error;
+      });
   }
 
   const client = await globalForMongo.fileForgeMongoClient;

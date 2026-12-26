@@ -20,6 +20,7 @@ export function LoginForm({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
@@ -31,6 +32,7 @@ export function LoginForm({
       const result = await signIn("credentials", {
         email,
         password,
+        code,
         redirect: false,
         redirectTo: returnTo,
       });
@@ -88,6 +90,21 @@ export function LoginForm({
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            disabled={!authReady || busy}
+          />
+        </label>
+        <label htmlFor="login-code">
+          Authenticator or recovery code <span className="optional-label">If enabled</span>
+          <input
+            id="login-code"
+            name="code"
+            type="text"
+            inputMode="text"
+            autoComplete="one-time-code"
+            pattern="(?:[0-9]{6}|[A-Za-z0-9_-]{12})"
+            maxLength={12}
+            value={code}
+            onChange={(event) => setCode(event.target.value.slice(0, 12))}
             disabled={!authReady || busy}
           />
         </label>

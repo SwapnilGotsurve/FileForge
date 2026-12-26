@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, ShieldCheck } from "lucide-react";
+import { auth } from "@/auth";
 import { ToolWorkspace } from "@/components/tool-workspace";
+import { isAuthConfigured } from "@/lib/auth/config";
 import { getTool, tools } from "@/lib/tools";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return tools.filter((tool) => tool.ready).map((tool) => ({ slug: tool.slug }));
@@ -21,6 +25,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const tool = getTool(slug);
   if (!tool?.ready) notFound();
+  const session = isAuthConfigured() ? await auth() : null;
   const Icon = tool.icon;
 
   return (
@@ -37,6 +42,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       </header>
       <div className="tool-main">
         <ToolWorkspace
+          userId={session?.user?.id}
           tool={{
             slug: tool.slug,
             name: tool.name,

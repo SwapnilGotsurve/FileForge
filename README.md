@@ -20,7 +20,7 @@ Open http://localhost:3000.
 
 - **Merge PDF** combines two or more PDFs in the order selected.
 - **Split PDF** extracts one page or a continuous page range.
-- **Compress PDF** rewrites PDF structure without rasterizing pages or lowering image quality. It keeps the original when rewriting would make the file larger; PDFs with large embedded images may not shrink.
+- **Compress PDF** lets you set a target size with a range control or a direct size entry. It tries lossless optimization first; if that cannot meet the target, it attempts a high-quality image-based version. Image-based compression rasterizes pages, so selectable text, links, and forms are not preserved. If the target would require more quality loss than the high-quality pass allows, the best-quality non-rasterized version is kept and the result says the target was not reached.
 - **JPG to PDF** converts selected JPEG images into one PDF.
 - **PDF to JPG** renders each page and downloads the JPG images as a ZIP archive.
 
@@ -41,7 +41,9 @@ The app uses Auth.js credentials and Google sign-in, MongoDB Atlas, bcrypt passw
 
 The app stores account email, optional name, bcrypt password hash, verified status, role, and session version in MongoDB; OAuth identities and hashed, expiring recovery tokens are stored separately. Rate-limit identifiers are hashed and expire automatically. Credentials are never stored in browser local storage. MongoDB indexes are created on first use; a database with duplicate user emails must be cleaned up before the unique email index can be created.
 
-The dashboard, profile, history, and admin routes now require a valid session; the admin route additionally checks the server-side email allowlist. File-processing history, account deletion, MFA, and full administration controls are not implemented. Document processing still runs locally in the browser.
+The dashboard, profile, history, and admin routes require a valid session; the admin route additionally checks the server-side email allowlist. Signed-in processing history stores only operation metadata in browser local storage (up to 50 entries per account on that device); file contents and output files are never saved there or uploaded. Account deletion is confirmed by a one-time email link and removes the account and linked authentication records. TOTP authenticator MFA is available for password and Google sign-ins; eight one-time recovery codes are shown at setup, and keep `AUTH_SECRET` stable because it encrypts stored MFA secrets. MFA changes require signing in again. Admins can list accounts and suspend or reactivate standard accounts; suspensions revoke existing sessions. Admin roles remain controlled exclusively by `ADMIN_EMAILS`. Document processing continues to run locally in the browser.
+
+For local login testing, `npm run db:seed:auth` creates or resets one verified synthetic account in the separate `fileforge_dev` database. It refuses to run in production, loads `.env.local` or `.env`, and prints a randomly generated test password after a successful seed. The server logs MongoDB connection success or the error type when the app first accesses the database.
 
 ## Checks
 

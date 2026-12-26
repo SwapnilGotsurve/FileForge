@@ -41,6 +41,8 @@ export async function POST(request: Request) {
         passwordHash: await bcrypt.hash(password, 12),
         role: roleForEmail(email),
         sessionVersion: 0,
+        isDisabled: false,
+        mfaEnabled: false,
         createdAt: now,
         updatedAt: now,
       };

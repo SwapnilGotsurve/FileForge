@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", description: "Your FileForge account dashboard." };
 
 export default async function DashboardPage() {
-  const { user } = await requireUser();
+  const { user } = await requireUser("/dashboard");
   return (
     <main className="page-shell">
       <div className="simple-page">
@@ -26,11 +26,14 @@ export default async function DashboardPage() {
             <div><dt>Email status</dt><dd>{user.emailVerified ? "Verified" : "Not verified"}</dd></div>
             <div><dt>Access</dt><dd>{user.role === "admin" ? "Administrator" : "Standard account"}</dd></div>
           </dl>
+          <Link className="button button-secondary dashboard-settings-link" href="/settings">Account settings</Link>
+          {user.role === "admin" && <Link className="button button-secondary dashboard-settings-link" href="/admin">Open admin dashboard</Link>}
         </div>
         <div className="simple-card">
           <h2>Ready to work on a file?</h2>
-          <p>Available processing tools run locally in your browser and are not saved to account history.</p>
+          <p>Available processing tools run locally in your browser. Your account history keeps operation details on this device only.</p>
           <Link className="button" href="/tools">Browse tools</Link>
+          <Link className="button button-secondary dashboard-secondary-action" href="/history">View file history</Link>
         </div>
       </div>
     </main>

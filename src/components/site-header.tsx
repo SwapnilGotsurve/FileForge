@@ -9,7 +9,6 @@ const links = [
   { label: "PDF tools", href: "/tools?category=organize" },
   { label: "Image tools", href: "/tools?category=image" },
   { label: "Convert files", href: "/tools?category=convert" },
-  { label: "Pricing", href: "/pricing" },
 ];
 
 export function SiteHeader() {

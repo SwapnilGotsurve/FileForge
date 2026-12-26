@@ -6,9 +6,18 @@ export type ProcessedFile = {
   blob: Blob;
   filename: string;
   message: string;
+  compression?: {
+    originalSize: number;
+    outputSize: number;
+    targetSize: number;
+    targetReached: boolean;
+    savedBytes: number;
+    savedPercent: number;
+  };
 };
 
 type ProcessableTool = Omit<ToolDefinition, "icon">;
+type ProcessOptions = { pageRange?: string; compressionTargetBytes?: number };
 
 const safeBaseName = (filename: string) =>
   filename.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "file";
@@ -19,10 +28,71 @@ const pdfBlob = (bytes: Uint8Array) => {
   return new Blob([copy.buffer], { type: "application/pdf" });
 };
 
+async function canvasJpegBytes(canvas: HTMLCanvasElement, quality: number) {
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (value) => (value ? resolve(value) : reject(new Error("Could not compress a PDF page."))),
+      "image/jpeg",
+      quality,
+    ),
+  );
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+export function compressionQualityForTarget(targetBytes: number, originalSize: number) {
+  const ratio = Math.min(1, Math.max(0, targetBytes / originalSize));
+  const reduction = Math.sqrt(1 - ratio);
+  return {
+    scale: 1.75,
+    quality: Math.max(0.78, 0.96 - reduction * 0.18),
+  };
+}
+
+async function rasterizePdf(bytes: ArrayBuffer, quality: number, scale: number) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+  const document = await loadingTask.promise;
+  const output = await PDFDocument.create();
+
+  try {
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const sourcePage = await document.getPage(pageNumber);
+      const viewport = sourcePage.getViewport({ scale });
+      const pageSize = sourcePage.getViewport({ scale: 1 });
+      const canvas = globalThis.document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      try {
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Your browser could not create a PDF canvas.");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await sourcePage.render({ canvasContext: context, viewport, canvas }).promise;
+        const image = await output.embedJpg(await canvasJpegBytes(canvas, quality));
+        const outputPage = output.addPage([pageSize.width, pageSize.height]);
+        outputPage.drawImage(image, {
+          x: 0,
+          y: 0,
+          width: pageSize.width,
+          height: pageSize.height,
+        });
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
+  } finally {
+    await loadingTask.destroy();
+  }
+
+  return output.save();
+}
+
 export async function processFiles(
   tool: ProcessableTool,
   files: File[],
-  pageRange?: string,
+  options: ProcessOptions = {},
 ): Promise<ProcessedFile> {
   if (!files.length) throw new Error("Choose a file before continuing.");
   const inputBytes = await Promise.all(files.map((file) => file.arrayBuffer()));
@@ -45,7 +115,7 @@ export async function processFiles(
     case "split-pdf": {
       const source = await PDFDocument.load(inputBytes[0]);
       const count = source.getPageCount();
-      const range = pageRange?.trim();
+      const range = options.pageRange?.trim();
       if (!range) throw new Error("Enter a page or range, such as 2 or 2-5.");
       const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(range);
       if (!match) throw new Error("Enter a page or range, such as 2 or 2-5.");
@@ -67,18 +137,54 @@ export async function processFiles(
       };
     }
     case "compress-pdf": {
-      const source = await PDFDocument.load(inputBytes[0]);
       const originalSize = files[0].size;
-      const optimized = await source.save({ useObjectStreams: true, addDefaultPage: false });
-      const output = optimized.byteLength < originalSize ? optimized : new Uint8Array(inputBytes[0]);
+      const requestedTarget = options.compressionTargetBytes ?? originalSize;
+      if (
+        !Number.isSafeInteger(requestedTarget) ||
+        requestedTarget < 1 ||
+        requestedTarget > originalSize
+      ) {
+        throw new Error("Choose a target size above 0 and no larger than the original PDF.");
+      }
+
+      const source = await PDFDocument.load(inputBytes[0]);
+      const lossless = await source.save({ useObjectStreams: true, addDefaultPage: false });
+      const losslessOutput = lossless.byteLength < originalSize
+        ? lossless
+        : new Uint8Array(inputBytes[0]);
+      let output = losslessOutput;
+      let rasterized = false;
+
+      if (losslessOutput.byteLength > requestedTarget) {
+        const settings = compressionQualityForTarget(requestedTarget, originalSize);
+        const imageCompressed = await rasterizePdf(inputBytes[0], settings.quality, settings.scale);
+        if (imageCompressed.byteLength <= requestedTarget) {
+          output = imageCompressed;
+          rasterized = true;
+        }
+      }
+
       const saved = originalSize - output.byteLength;
+      const savedPercent = saved > 0 ? Math.round((saved / originalSize) * 100) : 0;
+      const targetReached = output.byteLength <= requestedTarget;
       return {
         blob: pdfBlob(output),
         filename: `${safeBaseName(files[0].name)}-optimized.pdf`,
-        message:
-          saved > 0
-            ? `Optimized PDF is ${Math.round((saved / originalSize) * 100)}% smaller.`
-            : "The PDF was already compact. Its pages were preserved without reducing image quality.",
+        message: rasterized
+          ? "Reached your target with high-quality page images. Text selection, links, and forms are not preserved in this version."
+          : targetReached
+            ? saved > 0
+              ? "The PDF was optimized without changing page quality or removing selectable content."
+              : "The original already meets your target size."
+            : "The target could not be reached without more quality loss. The best-quality, non-rasterized version was kept.",
+        compression: {
+          originalSize,
+          outputSize: output.byteLength,
+          targetSize: requestedTarget,
+          targetReached,
+          savedBytes: saved,
+          savedPercent,
+        },
       };
     }
     case "jpg-to-pdf": {

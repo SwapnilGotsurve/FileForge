@@ -53,7 +53,7 @@ export const tools: ToolDefinition[] = [
   {
     slug: "compress-pdf",
     name: "Compress PDF",
-    description: "Optimize PDF structure while keeping pages intact.",
+    description: "Set a target size and optimize PDFs while preserving the best achievable quality.",
     category: "Optimize PDF",
     icon: FileOutput,
     accent: "mint",

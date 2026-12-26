@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getMongoDb } from "@/lib/mongodb";
 
-export type AuthTokenPurpose = "verify-email" | "reset-password";
+export type AuthTokenPurpose = "verify-email" | "reset-password" | "delete-account";
 
 export type AuthTokenDocument = {
   purpose: AuthTokenPurpose;

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, Check, FileImage, LockKeyhole, Sparkles, Zap } from "lucide-react";
-import { HeroUpload } from "@/components/hero-upload";
 import { ToolCard } from "@/components/tool-card";
 import { categories, tools } from "@/lib/tools";
 
@@ -35,7 +34,6 @@ export default function HomePage() {
             <span><LockKeyhole size={13} /> Private by design</span>
             <span><Zap size={13} /> No install needed</span>
           </div>
-          <HeroUpload />
         </div>
         <div className="hero-visual" aria-hidden="true">
           <div className="visual-glow" />

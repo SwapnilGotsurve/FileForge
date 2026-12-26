@@ -12,6 +12,12 @@ export type UserDocument = {
   passwordHash: string | null;
   role: UserRole;
   sessionVersion: number;
+  isDisabled?: boolean;
+  mfaEnabled?: boolean;
+  mfaSecretEncrypted?: string;
+  mfaPendingSecretEncrypted?: string;
+  mfaLastCounter?: number;
+  mfaRecoveryCodeHashes?: string[];
   createdAt: Date;
   updatedAt: Date;
 };

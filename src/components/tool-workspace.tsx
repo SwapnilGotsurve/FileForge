@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowDownToLine, ArrowUp, Check, FileText, LoaderCircle, Plus, RotateCcw, Trash2, UploadCloud } from "lucide-react";
 import type { ToolDefinition } from "@/lib/tools";
 import { processFiles, type ProcessedFile } from "@/lib/process-pdf";
+import { saveHistoryEntry } from "@/lib/history";
 import { getEmptyPendingFiles, getPendingFiles, setPendingFiles, subscribePendingFiles } from "@/lib/pending-files";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -17,14 +18,35 @@ function acceptsFile(file: File, accept: string) {
   );
 }
 
-export function ToolWorkspace({ tool }: { tool: Omit<ToolDefinition, "icon"> }) {
+export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "icon">; userId?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const files = useSyncExternalStore(subscribePendingFiles, getPendingFiles, getEmptyPendingFiles);
   const [pageRange, setPageRange] = useState("1");
+  const [compressionTargetMB, setCompressionTargetMB] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ProcessedFile | null>(null);
   const [error, setError] = useState("");
+  const [historyWarning, setHistoryWarning] = useState("");
   const [dragging, setDragging] = useState(false);
+
+  function formatFileSize(bytes: number) {
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  const compressionTargetValue = Number(compressionTargetMB);
+  const compressionTargetValid =
+    tool.slug !== "compress-pdf" ||
+    (files.length > 0 &&
+      Number.isFinite(compressionTargetValue) &&
+      compressionTargetValue > 0 &&
+      compressionTargetValue <= files[0].size / 1_000_000);
+
+  function setCompressionTargetFromPercent(percent: number) {
+    if (!files[0]) return;
+    const targetBytes = Math.round(files[0].size * percent / 100);
+    setCompressionTargetMB((targetBytes / 1_000_000).toFixed(6));
+  }
 
   function addFiles(incoming: FileList | File[]) {
     setError("");
@@ -45,15 +67,40 @@ export function ToolWorkspace({ tool }: { tool: Omit<ToolDefinition, "icon"> }) 
       setError("You can add up to 20 files at a time.");
       return;
     }
+    if (tool.slug === "compress-pdf" && combined[0]) {
+      setCompressionTargetMB((combined[0].size / 1_000_000).toFixed(6));
+    }
     setPendingFiles(combined);
   }
 
   async function runTool() {
     setBusy(true);
     setError("");
+    setHistoryWarning("");
     setResult(null);
     try {
-      setResult(await processFiles(tool, files, pageRange));
+      const processed = await processFiles(tool, files, {
+        pageRange,
+        compressionTargetBytes: compressionTargetValid
+          ? Math.round(compressionTargetValue * 1_000_000)
+          : undefined,
+      });
+      setResult(processed);
+      if (userId) {
+        try {
+          saveHistoryEntry(userId, {
+            id: crypto.randomUUID(),
+            toolSlug: tool.slug,
+            toolName: tool.name,
+            createdAt: new Date().toISOString(),
+            inputFiles: files.map(({ name, size }) => ({ name, size })),
+            outputFilename: processed.filename,
+            outputSize: processed.blob.size,
+          });
+        } catch {
+          setHistoryWarning("Your file was processed, but this browser could not save its history.");
+        }
+      }
       setPendingFiles([]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The file could not be processed.");
@@ -179,12 +226,67 @@ export function ToolWorkspace({ tool }: { tool: Omit<ToolDefinition, "icon"> }) 
             </label>
           )}
 
+          {tool.slug === "compress-pdf" && files.length > 0 && (
+            <div className="compression-panel">
+              <div className="compression-heading">
+                <div>
+                  <strong>Target file size</strong>
+                  <p>Set a target below the original size, or adjust it with the range.</p>
+                </div>
+              </div>
+              <div className="compression-original">
+                <label htmlFor="compression-target">Target size (MB)</label>
+                <span>Current PDF: <strong>{formatFileSize(files[0].size)}</strong></span>
+              </div>
+              <input
+                id="compression-target"
+                className="text-input compression-target-input"
+                type="number"
+                min={Math.min(0.001, files[0].size / 1_000_000)}
+                max={files[0].size / 1_000_000}
+                step="0.000001"
+                inputMode="decimal"
+                value={compressionTargetMB}
+                aria-label="Target compressed PDF size in megabytes"
+                aria-describedby="compression-hint"
+                disabled={busy}
+                onChange={(event) => setCompressionTargetMB(event.target.value)}
+              />
+              <input
+                id="compression-target-range"
+                className="compression-range"
+                type="range"
+                min="1"
+                max="100"
+                step="0.1"
+                value={files[0].size > 0 && Number.isFinite(compressionTargetValue)
+                  ? Math.min(100, Math.max(1, compressionTargetValue * 1_000_000 / files[0].size * 100))
+                  : 100}
+                aria-label="Target PDF size range"
+                aria-valuetext={`${Math.round(compressionTargetValue * 1_000_000)} bytes`}
+                aria-describedby="compression-hint"
+                disabled={busy}
+                onChange={(event) => setCompressionTargetFromPercent(Number(event.target.value))}
+              />
+              <div className="compression-scale" aria-hidden="true">
+                <span>1% of original</span>
+                <span>Original size</span>
+              </div>
+              {!compressionTargetValid && (
+                <p className="inline-error" role="alert">Enter a target greater than 0 and no larger than the original PDF size.</p>
+              )}
+              <p className="compression-note" id="compression-hint">
+                FileForge first tries lossless optimization. If it cannot reach your target, it uses high-quality page images; this can remove selectable text, links, and forms. Very small targets may not be achievable without substantial quality loss.
+              </p>
+            </div>
+          )}
+
           {error && <p className="inline-error" role="alert">{error}</p>}
           <div className="workspace-actions">
             {files.length > 1 && tool.multiple && (
               <span className="order-note">Files are processed in the order shown.</span>
             )}
-            <button className="button process-button" type="button" onClick={runTool} disabled={!files.length || busy}>
+            <button className="button process-button" type="button" onClick={runTool} disabled={!files.length || busy || !compressionTargetValid}>
               {busy ? <><LoaderCircle className="spin" size={18} /> Processing on this device…</> : <>Process {tool.name} <span aria-hidden="true">→</span></>}
             </button>
           </div>
@@ -196,12 +298,35 @@ export function ToolWorkspace({ tool }: { tool: Omit<ToolDefinition, "icon"> }) 
           <span className="eyebrow">PROCESSING COMPLETE</span>
           <h2>Your file is ready.</h2>
           <p>{result.message}</p>
+          {result.compression && (
+            <div className="compression-comparison" aria-label="Compression results" aria-live="polite">
+              <div>
+                <span>Before</span>
+                <strong>{formatFileSize(result.compression.originalSize)}</strong>
+              </div>
+              <span className="compression-arrow" aria-hidden="true">→</span>
+              <div>
+                <span>After</span>
+                <strong>{formatFileSize(result.compression.outputSize)}</strong>
+              </div>
+              <div className="compression-target-result">
+                <span>Target</span>
+                <strong>{formatFileSize(result.compression.targetSize)}</strong>
+              </div>
+              <span className={`compression-saved ${result.compression.targetReached ? "" : "compression-not-reached"}`}>
+                {result.compression.targetReached
+                  ? `${result.compression.savedPercent}% smaller · target reached`
+                  : `Target ${formatFileSize(result.compression.targetSize)} not reached · best quality kept`}
+              </span>
+            </div>
+          )}
           <div className="result-file">
             <FileText size={20} />
             <strong>{result.filename}</strong>
             <span>{(result.blob.size / (1024 * 1024)).toFixed(2)} MB</span>
           </div>
           <button className="button" type="button" onClick={downloadResult}><ArrowDownToLine size={17} /> Download file</button>
+          {historyWarning && <p className="processing-note" role="status">{historyWarning}</p>}
           <button className="text-button start-again" type="button" onClick={reset}><RotateCcw size={15} /> Process another file</button>
         </div>
       )}
