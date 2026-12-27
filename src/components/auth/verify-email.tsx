@@ -24,7 +24,7 @@ export function VerifyEmail({ token }: { token: string }) {
         setError(result.error ?? "This verification link is invalid or expired.");
         return;
       }
-      setMessage(result.message ?? "Email verified. You can now sign in.");
+      setMessage(result.message ?? "Email verified. Your account access is now active.");
     } catch {
       setError("Email verification is temporarily unavailable. Please try again.");
     } finally {
@@ -39,7 +39,7 @@ export function VerifyEmail({ token }: { token: string }) {
       <button className="button auth-submit" type="button" onClick={verify} disabled={!token || busy || Boolean(message)}>
         {busy ? <><LoaderCircle className="spin" size={17} /> Verifying…</> : "Verify email address"}
       </button>
-      {message && <p className="auth-bottom"><Link href="/login">Continue to sign in</Link></p>}
+      {message && <p className="auth-bottom"><Link href="/login">Continue to FileForge</Link></p>}
     </div>
   );
 }

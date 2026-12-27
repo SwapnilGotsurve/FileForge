@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getApiUser } from "@/lib/auth/guards";
 import { isAdminEmail, isEmailDeliveryConfigured, isGoogleConfigured, isLocalEmailPreviewEnabled } from "@/lib/auth/config";
 import { getMongoDb } from "@/lib/mongodb";
 import { jsonError } from "@/lib/auth/http";
@@ -7,10 +7,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!email) return jsonError("Sign in to view system health.", 401);
-  if (!isAdminEmail(email)) return jsonError("Administrator access is required.", 403);
+  const context = await getApiUser();
+  if (!context) return jsonError("Sign in with a verified account to view system health.", 401);
+  if (!isAdminEmail(context.user.email)) return jsonError("Administrator access is required.", 403);
 
   let database: "healthy" | "unavailable" = "unavailable";
   let databaseLatencyMs: number | null = null;

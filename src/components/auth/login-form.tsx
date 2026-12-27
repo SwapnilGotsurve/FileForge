@@ -22,8 +22,6 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [code, setCode] = useState("");
-  const [showMfaField, setShowMfaField] = useState(false);
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
@@ -35,12 +33,11 @@ export function LoginForm({
       const result = await signIn("credentials", {
         email,
         password,
-        code,
         redirect: false,
         redirectTo: returnTo,
       });
       if (!result || result.error) {
-        setError("We couldn't sign you in. Use your FileForge password and verify your email first. If you signed up with Google, choose Continue with Google. If you use multi-factor authentication, enter your code.");
+        setError("We couldn't sign you in. Check your email and password. If you use Google sign-in, choose Continue with Google. Accounts with multi-factor security will be asked for a code next.");
         return;
       }
       router.replace(result.url ?? returnTo);
@@ -101,39 +98,6 @@ export function LoginForm({
             >{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
           </span>
         </label>
-        <div className="auth-mfa-option">
-          <button
-            className="text-button auth-mfa-toggle"
-            type="button"
-            aria-expanded={showMfaField}
-            aria-controls="login-code-panel"
-            onClick={() => {
-              if (showMfaField) setCode("");
-              setShowMfaField(!showMfaField);
-            }}
-            disabled={!authReady || busy}
-          >{showMfaField ? "Hide authenticator code" : "Use an authenticator or recovery code"}</button>
-          <div id="login-code-panel" hidden={!showMfaField}>
-            <label htmlFor="login-code">
-              Authenticator or recovery code
-              <input
-                id="login-code"
-                name="code"
-                type="text"
-                inputMode="text"
-                autoComplete="one-time-code"
-                pattern="(?:[0-9]{6}|[A-Za-z0-9_-]{12})"
-                maxLength={12}
-                value={code}
-                onChange={(event) => {
-                  setCode(event.target.value.slice(0, 12));
-                  setError("");
-                }}
-                disabled={!authReady || busy}
-              />
-            </label>
-          </div>
-        </div>
         <div className="auth-options"><span>Use your account password</span><Link href="/forgot-password">Forgot password?</Link></div>
         <button className="button auth-submit" type="submit" disabled={!authReady || busy}>
           {busy ? <><LoaderCircle className="spin" size={17} /> Signing in…</> : "Sign in"}

@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       });
       if (!user?.emailVerified) return jsonError("This verification link is invalid or expired.", 400);
     }
-    return Response.json({ message: "Email verified. You can now sign in." });
+    return Response.json({ message: "Email verified. Your account access is now active." });
   } catch (error) {
     console.error("Email verification failed:", error instanceof Error ? error.name : "UnknownError");
     return jsonError("We couldn't verify your email right now. Try again later.", 503);

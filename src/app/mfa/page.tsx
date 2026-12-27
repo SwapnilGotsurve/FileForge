@@ -32,7 +32,7 @@ export default async function MfaPage({
       <section className="auth-card">
         <span className="eyebrow">TWO-FACTOR SECURITY</span>
         <h1>Verify your sign-in</h1>
-        <p>Enter the six-digit code from your authenticator app to continue.</p>
+        <p>Enter the six-digit code from your authenticator app, or choose a recovery code if you can’t access it.</p>
         <MfaChallengeForm returnTo={safeReturnTo(callbackUrl)} />
         <p className="auth-privacy-note">Signing in as {user.email}.</p>
       </section>

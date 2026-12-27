@@ -28,7 +28,9 @@ async function sessionUser() {
 export async function redirectSignedInUser() {
   if (!isAuthConfigured()) return;
   const result = await sessionUser();
-  if (result) redirect(isAdminEmail(result.user.email) ? "/admin" : "/dashboard");
+  if (result) {
+    redirect(result.user.emailVerified && isAdminEmail(result.user.email) ? "/admin" : "/dashboard");
+  }
 }
 
 async function hasMfaChallenge(session: SessionClaims) {
@@ -49,7 +51,11 @@ export async function requireUser(returnTo = "/dashboard") {
       : `&callbackUrl=${encodeURIComponent(returnTo)}`;
     redirect(`/login?error=session-expired${callback}`);
   }
+  if (!result.user.emailVerified && returnTo !== "/dashboard") {
+    redirect("/dashboard?verification=required");
+  }
   if (
+    result.user.emailVerified &&
     result.user.mfaEnabled &&
     !result.session.user.mfaVerified &&
     !(await hasMfaChallenge(result.session))
@@ -67,6 +73,7 @@ export async function requireMfaChallenge() {
   if (!isAuthConfigured()) redirect("/login?error=auth-not-configured");
   const result = await sessionUser();
   if (!result) redirect("/login?error=session-expired");
+  if (!result.user.emailVerified) redirect("/dashboard?verification=required");
   if (!result.user.mfaEnabled) redirect("/settings");
   if (result.session.user.mfaVerified || (await hasMfaChallenge(result.session))) {
     redirect("/dashboard");
@@ -74,10 +81,11 @@ export async function requireMfaChallenge() {
   return result;
 }
 
-export async function getApiUser(requireMfa = true) {
+export async function getApiUser(requireMfa = true, allowUnverified = false) {
   if (!isAuthConfigured()) return null;
   const result = await sessionUser();
   if (!result) return null;
+  if (!allowUnverified && !result.user.emailVerified) return null;
   if (
     requireMfa &&
     result.user.mfaEnabled &&

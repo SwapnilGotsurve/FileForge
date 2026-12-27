@@ -18,10 +18,6 @@ const passwordSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1).max(128),
-  code: z.preprocess(
-    (value) => value === "" ? undefined : value,
-    z.string().regex(/^(?:\d{6}|[A-Za-z0-9_-]{12})$/).optional(),
-  ),
 });
 
 export const mfaCodeSchema = z.object({

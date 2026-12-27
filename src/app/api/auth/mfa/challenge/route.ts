@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (unavailable) return jsonError(unavailable, 503);
 
   const parsed = mfaCodeSchema.safeParse(await readJson(request));
-  if (!parsed.success) return jsonError("Enter the six-digit code from your authenticator.", 400);
+  if (!parsed.success) return jsonError("Enter a valid authenticator code or recovery code.", 400);
 
   try {
     const context = await getApiUser(false);

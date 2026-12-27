@@ -1,4 +1,5 @@
 import { getAppUrl, isEmailDeliveryConfigured, isLocalEmailPreviewEnabled, requiredEnv } from "./config";
+import { createAuthToken } from "./tokens";
 
 export async function sendAuthEmail({
   to,
@@ -45,4 +46,15 @@ export function authLink(path: string, token: string) {
   const url = new URL(path, getAppUrl());
   url.searchParams.set("token", token);
   return url.toString();
+}
+
+export async function sendVerificationEmail(userId: string, email: string) {
+  const token = await createAuthToken("verify-email", userId, email, 30 * 60 * 1000);
+  const link = authLink("/verify-email", token);
+  await sendAuthEmail({
+    to: email,
+    subject: "Verify your FileForge email",
+    text: `Verify your FileForge account within 30 minutes: ${link}`,
+    html: `<p>Verify your FileForge account within 30 minutes.</p><p><a href="${link}">Verify email</a></p>`,
+  });
 }

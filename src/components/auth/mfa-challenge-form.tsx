@@ -7,6 +7,7 @@ import { LoaderCircle } from "lucide-react";
 export function MfaChallengeForm({ returnTo }: { returnTo: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -39,22 +40,40 @@ export function MfaChallengeForm({ returnTo }: { returnTo: string }) {
       {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
       <form className="auth-fields" onSubmit={submit}>
         <label htmlFor="mfa-code">
-          Authenticator or recovery code
+          {useRecoveryCode ? "Recovery code" : "Authenticator code"}
           <input
             id="mfa-code"
             name="code"
             type="text"
-            inputMode="text"
+            inputMode={useRecoveryCode ? "text" : "numeric"}
             autoComplete="one-time-code"
-            pattern="(?:[0-9]{6}|[A-Za-z0-9_-]{12})"
-            maxLength={12}
+            pattern={useRecoveryCode ? "[A-Za-z0-9_-]{12}" : "[0-9]{6}"}
+            maxLength={useRecoveryCode ? 12 : 6}
             required
             value={code}
-            onChange={(event) => setCode(event.target.value.slice(0, 12))}
+            onChange={(event) => setCode(event.target.value.slice(0, useRecoveryCode ? 12 : 6))}
             disabled={busy}
           />
         </label>
-        <button className="button auth-submit" type="submit" disabled={busy || !/^(?:\d{6}|[A-Za-z0-9_-]{12})$/.test(code)}>
+        <button
+          className="text-button auth-mfa-toggle"
+          type="button"
+          onClick={() => {
+            setCode("");
+            setUseRecoveryCode(!useRecoveryCode);
+            setError("");
+          }}
+          disabled={busy}
+        >
+          {useRecoveryCode ? "Use authenticator app" : "Use a recovery code"}
+        </button>
+        <button
+          className="button auth-submit"
+          type="submit"
+          disabled={busy || (useRecoveryCode
+            ? !/^[A-Za-z0-9_-]{12}$/.test(code)
+            : !/^\d{6}$/.test(code))}
+        >
           {busy ? <><LoaderCircle className="spin" size={17} /> Verifying…</> : "Verify and continue"}
         </button>
       </form>

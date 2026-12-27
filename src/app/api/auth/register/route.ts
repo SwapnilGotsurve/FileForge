@@ -1,13 +1,12 @@
 import bcrypt from "bcryptjs";
 import { MongoServerError, ObjectId } from "mongodb";
 import { getMongoDb } from "@/lib/mongodb";
-import { isEmailDeliveryConfigured } from "@/lib/auth/config";
-import { authLink, sendAuthEmail } from "@/lib/auth/email";
+import { isEmailDeliveryConfigured, isLocalEmailPreviewEnabled } from "@/lib/auth/config";
+import { sendVerificationEmail } from "@/lib/auth/email";
 import { authServiceUnavailable, jsonError, readJson, sameOrigin } from "@/lib/auth/http";
 import { consumeEmailAndAddressLimits } from "@/lib/auth/rate-limit";
 import { registerSchema } from "@/lib/auth/validation";
 import { normalizeEmail, roleForEmail, type UserDocument } from "@/lib/auth/users";
-import { createAuthToken } from "@/lib/auth/tokens";
 
 const hour = 60 * 60 * 1000;
 
@@ -55,29 +54,23 @@ export async function POST(request: Request) {
       }
     }
 
+    let emailDeliveryFailed = false;
     if (user && !user.emailVerified && user.passwordHash) {
-      const token = await createAuthToken(
-        "verify-email",
-        user._id.toHexString(),
-        user.email,
-        30 * 60 * 1000,
-      );
-      const link = authLink("/verify-email", token);
       try {
-        await sendAuthEmail({
-          to: user.email,
-          subject: "Verify your FileForge email",
-          text: `Verify your FileForge account within 30 minutes: ${link}`,
-          html: `<p>Verify your FileForge account within 30 minutes.</p><p><a href="${link}">Verify email</a></p>`,
-        });
+        await sendVerificationEmail(user._id.toHexString(), user.email);
       } catch (error) {
         console.error("Verification email delivery failed:", error instanceof Error ? error.name : "UnknownError");
-        // Keep the response indistinguishable from requests for existing accounts.
+        emailDeliveryFailed = true;
       }
     }
 
+    const preview = isLocalEmailPreviewEnabled();
     return Response.json({
-      message: "If this address can be registered, a verification link has been sent.",
+      preview,
+      ...(process.env.NODE_ENV === "development" ? { emailDeliveryFailed } : {}),
+      message: preview
+        ? "If this address needs verification, its link is printed in the terminal running the development server."
+        : "If this address needs verification, check your inbox for a verification link.",
     });
   } catch (error) {
     console.error("Registration request failed:", error instanceof Error ? error.name : "UnknownError");

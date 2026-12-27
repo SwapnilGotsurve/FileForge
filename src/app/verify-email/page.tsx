@@ -19,10 +19,10 @@ export default async function VerifyEmailPage({
       <section className="auth-card">
         <span className="eyebrow">ONE LAST STEP</span>
         <h1>Verify your email</h1>
-        <p>Confirm that this email address belongs to you to activate password sign-in.</p>
+        <p>Confirm that this email address belongs to you to unlock full account access.</p>
         {!validTokenShape && (
           <div className="notice-box auth-setup-note" role="alert">
-            This verification link is missing or malformed. Create an account again to request a fresh link.
+            This verification link is missing or malformed. Sign in to your account and request a fresh link from the dashboard.
           </div>
         )}
         <VerifyEmail token={validTokenShape && token ? token : ""} />

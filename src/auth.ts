@@ -10,7 +10,6 @@ import { loginSchema } from "@/lib/auth/validation";
 import { normalizeEmail, type UserDocument } from "@/lib/auth/users";
 import { getMongoDb } from "@/lib/mongodb";
 import { mongoAuthAdapter } from "@/lib/auth/adapter";
-import { consumeUserTotp } from "@/lib/auth/totp";
 
 let timingHash: Promise<string> | undefined;
 
@@ -24,12 +23,11 @@ const credentialProvider = Credentials({
   credentials: {
     email: { label: "Email", type: "email" },
     password: { label: "Password", type: "password" },
-    code: { label: "Authenticator code", type: "text" },
   },
   async authorize(credentials, request) {
     const parsed = loginSchema.safeParse(credentials);
     if (!parsed.success) return null;
-    const { email, password, code } = parsed.data;
+    const { email, password } = parsed.data;
     if (
       !(await consumeEmailAndAddressLimits(
         "login",
@@ -50,11 +48,9 @@ const credentialProvider = Credentials({
     if (
       !user ||
       user.isDisabled ||
-      !user.emailVerified ||
       !user.passwordHash ||
       !passwordMatches
     ) return null;
-    if (user.mfaEnabled && (!code || !(await consumeUserTotp(user, code)))) return null;
 
     return {
       id: user._id.toHexString(),
@@ -62,8 +58,9 @@ const credentialProvider = Credentials({
       name: user.name,
       image: user.image,
       role: user.role,
+      emailVerified: user.emailVerified,
       sessionVersion: user.sessionVersion,
-      mfaVerified: user.mfaEnabled ? true : undefined,
+      mfaVerified: !user.mfaEnabled,
     };
   },
 });
@@ -98,7 +95,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user, account }) {
       if (user && account) {
         const email = user.email ? normalizeEmail(user.email) : "";
-        token.role = email && isAdminEmail(email) ? "admin" : "user";
+        token.isEmailVerified = Boolean(user.emailVerified);
+        token.role = token.isEmailVerified && email && isAdminEmail(email) ? "admin" : "user";
         token.sessionVersion = user.sessionVersion ?? 0;
         if (account.provider === "credentials") {
           token.mfaVerified = user.mfaVerified === true;
@@ -108,6 +106,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           const storedUser = id
             ? await db.collection<UserDocument>("users").findOne({ _id: new ObjectId(id) })
             : null;
+          token.isEmailVerified = Boolean(storedUser?.emailVerified ?? user.emailVerified);
+          token.role = token.isEmailVerified && email && isAdminEmail(email) ? "admin" : "user";
           token.mfaVerified = !storedUser?.mfaEnabled;
         }
       }
@@ -117,6 +117,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user && token.sub) {
         session.user.id = token.sub;
         session.user.role = token.role === "admin" ? "admin" : "user";
+        session.user.isEmailVerified = token.isEmailVerified === true;
         session.user.sessionVersion = Number(token.sessionVersion ?? 0);
         session.user.mfaVerified = token.mfaVerified === true;
       }
