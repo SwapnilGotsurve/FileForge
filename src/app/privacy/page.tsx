@@ -16,7 +16,7 @@ export default function PrivacyPage() {
           <h2>Abuse prevention and sessions</h2>
           <p>Authentication endpoints use rate limits. Rate-limit identifiers are hashed before storage and expire automatically. Auth.js sessions use signed, HTTP-only cookies; production cookies require HTTPS. Password resets, account deletion, authenticator changes, and account suspensions invalidate older sessions when protected routes next check the session version. Authenticator MFA uses time-based one-time codes and encrypts its shared secret at rest.</p>
           <h2>Information and cookies</h2>
-          <p>This app stores your light or dark theme preference in your browser’s local storage and uses authentication cookies when you sign in. No analytics or advertising trackers are configured in this build.</p>
+          <p>This app stores your light or dark theme preference in your browser’s local storage and uses authentication cookies when you sign in. FileForge records first-party aggregate counts of completed tools and successful AI requests by service and UTC day for up to 365 days. These daily totals do not include account identity, IP address, filenames, file sizes, prompts, or file contents. No third-party advertising trackers are configured in this build.</p>
           <h2>Security and limitations</h2>
           <p>Local processing reduces file transfer but does not replace your own backups or security practices. Treat downloaded files as you would other documents and use a trusted, up-to-date browser.</p>
           <h2>Changes and contact</h2>

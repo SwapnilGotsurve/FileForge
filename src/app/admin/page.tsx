@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import type { Filter, ObjectId } from "mongodb";
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { ServiceUsageAnalytics, type ServiceUsagePoint } from "@/components/admin/service-usage-analytics";
+import { SystemHealth } from "@/components/admin/system-health";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getMongoDb } from "@/lib/mongodb";
 import { isAdminEmail } from "@/lib/auth/config";
+import { getTool } from "@/lib/tools";
 import type { UserDocument } from "@/lib/auth/users";
 import type { ContactMessageDocument } from "@/lib/contact/messages";
+import type { ServiceUsageDocument } from "@/lib/analytics/service-usage";
 import {
   UserManagement,
   type AdminAuditRow,
@@ -37,6 +41,7 @@ export default async function AdminPage({
   const today = new Date();
   const chartStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   chartStart.setUTCDate(chartStart.getUTCDate() - 29);
+  const usageStart = chartStart.toISOString().slice(0, 10);
   const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
   const adminEmails = [...new Set((process.env.ADMIN_EMAILS ?? "")
     .split(",")
@@ -58,6 +63,7 @@ export default async function AdminPage({
     contactMessageCount,
     newContactMessageCount,
     recentContactMessages,
+    serviceUsageBuckets,
   ] = await Promise.all([
     usersCollection.countDocuments(),
     usersCollection.countDocuments({ emailVerified: { $ne: null } }),
@@ -84,6 +90,13 @@ export default async function AdminPage({
     contactMessagesCollection.find({})
       .sort({ createdAt: -1, _id: -1 })
       .limit(5)
+      .toArray(),
+    db.collection<ServiceUsageDocument>("service_usage")
+      .aggregate<{ _id: string; operations: number }>([
+        { $match: { date: { $gte: usageStart } } },
+        { $group: { _id: "$service", operations: { $sum: "$count" } } },
+        { $sort: { operations: -1, _id: 1 } },
+      ])
       .toArray(),
   ]);
 
@@ -153,6 +166,11 @@ export default async function AdminPage({
     result: String(entry.result ?? "unknown"),
     createdAt: entry.createdAt instanceof Date ? entry.createdAt.toISOString() : "",
   }));
+  const serviceUsage: ServiceUsagePoint[] = serviceUsageBuckets.map((bucket) => ({
+    service: bucket._id,
+    label: bucket._id === "ai-assistant" ? "AI Assistant" : getTool(bucket._id)?.name ?? bucket._id,
+    operations: bucket.operations,
+  }));
 
   return (
     <main className="page-shell">
@@ -165,6 +183,7 @@ export default async function AdminPage({
         <div className="admin-welcome notice-box" role="status">
           Signed in as {user.email}. Administrator access and role protection are controlled by the server-side <code>ADMIN_EMAILS</code> allowlist.
         </div>
+        <SystemHealth />
         <section className="simple-card admin-inbox-preview" aria-labelledby="admin-inbox-title">
           <div className="admin-panel-heading">
             <div>
@@ -190,6 +209,7 @@ export default async function AdminPage({
             </ul>
           )}
         </section>
+        <ServiceUsageAnalytics services={serviceUsage} />
         <UserManagement
           key={`${page}:${query}:${status}`}
           users={rows}

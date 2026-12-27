@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import JSZip from "jszip";
 import { jsonError, sameOrigin } from "@/lib/auth/http";
 import { consumeRateLimit, requestClientAddress } from "@/lib/auth/rate-limit";
+import { recordServiceUsage } from "@/lib/analytics/service-usage";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 12 * 1024 * 1024;
@@ -309,5 +310,10 @@ export async function POST(request: Request) {
   }
   const result = readGeminiText(responsePayload);
   if (!result) return jsonError("Google Gemini returned an empty result. Try a more specific instruction.", 502);
+  try {
+    await recordServiceUsage("ai-assistant");
+  } catch (error) {
+    console.error("Aggregate AI usage could not be recorded:", error instanceof Error ? error.name : "UnknownError");
+  }
   return Response.json({ result });
 }

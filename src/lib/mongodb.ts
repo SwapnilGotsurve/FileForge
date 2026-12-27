@@ -23,6 +23,9 @@ async function createIndexes(db: Db) {
     db.collection("admin_audit_logs").createIndex({ actorUserId: 1, createdAt: -1 }),
     db.collection("contact_messages").createIndex({ status: 1, createdAt: -1, _id: -1 }),
     db.collection("contact_messages").createIndex({ createdAt: -1, _id: -1 }),
+    db.collection("service_usage").createIndex({ service: 1, date: 1 }, { unique: true }),
+    db.collection("service_usage").createIndex({ date: 1, service: 1 }),
+    db.collection("service_usage").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 }
 

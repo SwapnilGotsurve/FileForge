@@ -9,6 +9,18 @@ import { getEmptyPendingFiles, getPendingFiles, setPendingFiles, subscribePendin
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
+function reportServiceUsage(service: string) {
+  void fetch("/api/analytics/usage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ service }),
+  }).then((response) => {
+    if (!response.ok) console.warn(`Aggregate usage report failed (${response.status}).`);
+  }).catch((error: unknown) => {
+    console.warn("Aggregate usage report could not reach the server:", error instanceof Error ? error.name : "UnknownError");
+  });
+}
+
 function acceptsFile(file: File, accept: string) {
   const allowed = accept.split(",").map((value) => value.trim().toLowerCase());
   return allowed.some((value) =>
@@ -188,6 +200,7 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
           : undefined,
       });
       setResult(processed);
+      reportServiceUsage(tool.slug);
       setPdfPassword("");
       setPdfPasswordConfirmation("");
       if (userId) {

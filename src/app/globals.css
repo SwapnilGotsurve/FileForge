@@ -468,6 +468,29 @@ button { color: inherit; }
 .admin-intro { color: var(--muted); font-size: 12px; }
 .admin-title-row { margin: 5px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .admin-title-row h1 { margin: 0; }
+.admin-health-card { margin-top: 18px; padding: 19px 21px; }
+.admin-health-summary { margin: 14px 0; display: flex; justify-content: space-between; gap: 10px; color: var(--success); font-size: 11px; font-weight: 650; }
+.admin-health-summary span { color: var(--muted); font-size: 9px; font-weight: 450; }
+.admin-health-degraded { color: var(--accent-hover); }
+.admin-health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 9px; }
+.admin-health-item { min-width: 0; padding: 12px; display: flex; align-items: flex-start; gap: 9px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 42%, var(--surface)); }
+.admin-health-icon { width: 29px; height: 29px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; color: var(--teal); background: color-mix(in srgb, var(--teal) 11%, var(--surface)); }
+.admin-health-copy { min-width: 0; flex: 1; }
+.admin-health-copy > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; }
+.admin-health-copy strong { font-size: 10px; }
+.admin-health-copy p { margin: 6px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.admin-health-badge { padding: 3px 6px; border-radius: 99px; background: color-mix(in srgb, var(--success) 12%, var(--surface)); color: var(--success); font-size: 8px; font-weight: 700; white-space: nowrap; }
+.admin-health-badge-not-configured, .admin-health-badge-development-preview { background: color-mix(in srgb, #b7791f 12%, var(--surface)); color: #9a6700; }
+.admin-health-badge-unavailable { background: var(--accent-soft); color: var(--accent-hover); }
+.admin-health-footnote { margin: 11px 0 0; color: var(--muted); font-size: 9px; }
+.admin-service-usage { margin-top: 18px; padding: 19px 21px; }
+.admin-usage-description { margin: 6px 0 0; font-size: 10px !important; }
+.admin-usage-chart { margin-top: 16px; display: grid; gap: 12px; }
+.admin-usage-row { display: grid; grid-template-columns: minmax(105px, 160px) minmax(0, 1fr) 56px; align-items: center; gap: 12px; }
+.admin-usage-label { overflow: hidden; color: var(--ink); font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.admin-usage-track { height: 10px; overflow: hidden; display: block; border-radius: 99px; background: color-mix(in srgb, var(--teal) 9%, var(--bg)); }
+.admin-usage-bar { height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, var(--teal), color-mix(in srgb, var(--teal) 62%, #79b8e8)); }
+.admin-usage-row strong { color: var(--muted); font-size: 10px; text-align: right; }
 .admin-inbox-preview { padding: 19px 21px; }
 .admin-inbox-preview .admin-panel-heading > div p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
 .admin-inbox-preview-list { margin: 13px 0 0 !important; padding: 0 !important; list-style: none; }
@@ -638,6 +661,7 @@ button { color: inherit; }
   .admin-subpage-header { align-items: flex-start; }
   .admin-subpage-header .button { flex: 0 0 auto; }
   .admin-contact-message-footer { align-items: flex-start; flex-direction: column; }
+  .admin-health-summary { align-items: flex-start; flex-direction: column; }
   .admin-table-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
   .admin-table-heading > p { text-align: left; }
   .admin-user-filters { align-items: stretch; flex-wrap: wrap; }
@@ -653,6 +677,8 @@ button { color: inherit; }
 @media (max-width: 420px) {
   .admin-title-row { align-items: flex-start; }
   .admin-contact-stats { gap: 7px; }
+  .admin-usage-row { grid-template-columns: minmax(82px, 110px) minmax(0, 1fr) 42px; gap: 8px; }
+  .admin-health-card, .admin-service-usage { padding: 15px; }
   .admin-contact-stat { padding: 12px 10px; align-items: flex-start; flex-direction: column; gap: 6px; }
   .admin-contact-stat strong { font-size: 18px; }
   .admin-contact-message { padding: 16px 13px; }
