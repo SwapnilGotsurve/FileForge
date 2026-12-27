@@ -19,7 +19,7 @@ export default async function DashboardPage({
   const verified = Boolean(user.emailVerified);
   const isAdmin = verified && isAdminEmail(user.email);
   if (isAdmin) redirect("/admin");
-  const verificationState = verification === "failed" || verification === "preview" || verification === "required"
+  const verificationState = verification === "failed" || verification === "preview" || verification === "fallback" || verification === "required"
     ? verification
     : "pending";
   return (
@@ -29,11 +29,6 @@ export default async function DashboardPage({
           <div>
             <span className="eyebrow">YOUR FILEFORGE</span>
             <h1>Welcome{user.name ? `, ${user.name}` : ""}.</h1>
-            <p className="lead">
-              {verified
-                ? "Your account is ready. Your documents still stay on your device."
-                : "You’re signed in. Verify your email to unlock account features."}
-            </p>
           </div>
           <SignOutButton />
         </div>
@@ -49,8 +44,8 @@ export default async function DashboardPage({
           {isAdmin && <Link className="button button-secondary dashboard-settings-link" href="/admin">Open admin dashboard</Link>}
         </div>
         <div className="simple-card">
-          <h2>Ready to work on a file?</h2>
-          <p>Available processing tools run locally in your browser. Your account history keeps operation details on this device only.</p>
+          <h2>File tools</h2>
+          <p>Tools run in your browser. History stays on this device.</p>
           <Link className="button" href="/tools">Browse tools</Link>
           {verified && <Link className="button button-secondary dashboard-secondary-action" href="/history">View file history</Link>}
         </div>

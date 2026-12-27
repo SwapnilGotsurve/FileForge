@@ -51,10 +51,19 @@ export function authLink(path: string, token: string) {
 export async function sendVerificationEmail(userId: string, email: string) {
   const token = await createAuthToken("verify-email", userId, email, 30 * 60 * 1000);
   const link = authLink("/verify-email", token);
-  await sendAuthEmail({
-    to: email,
-    subject: "Verify your FileForge email",
-    text: `Verify your FileForge account within 30 minutes: ${link}`,
-    html: `<p>Verify your FileForge account within 30 minutes.</p><p><a href="${link}">Verify email</a></p>`,
-  });
+  const preview = isLocalEmailPreviewEnabled();
+  try {
+    await sendAuthEmail({
+      to: email,
+      subject: "Verify your FileForge email",
+      text: `Verify your FileForge account within 30 minutes: ${link}`,
+      html: `<p>Verify your FileForge account within 30 minutes.</p><p><a href="${link}">Verify email</a></p>`,
+    });
+    return { preview, fallback: false };
+  } catch (error) {
+    if (process.env.NODE_ENV !== "development" || preview) throw error;
+    console.error("Resend verification email failed:", error instanceof Error ? error.message : "UnknownError");
+    console.info(`[FileForge development email fallback]\nTo: ${email}\nSubject: Verify your FileForge email\n\nVerify your FileForge account within 30 minutes: ${link}`);
+    return { preview: true, fallback: true };
+  }
 }

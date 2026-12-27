@@ -242,9 +242,9 @@ export function AIFileAssistant() {
     <main className="page-shell ai-page">
       <section className="ai-hero">
         <div className="ai-hero-copy">
-          <span className="eyebrow"><Sparkles size={13} /> YOUR FILE, YOUR INSTRUCTIONS</span>
-          <h1>Give your files<br />a little <span>AI magic.</span></h1>
-          <p>Upload a document or image, tell Google Gemini what you need, and get a useful result you can copy or download as a PDF.</p>
+          <span className="eyebrow"><Sparkles size={13} /> AI ASSISTANT</span>
+          <h1>Work with files<br />using <span>AI.</span></h1>
+          <p>Ask Gemini to summarize, rewrite, or extract details from a file.</p>
           <div className="ai-hero-meta">
             <span><CheckCircle2 size={15} /> PDF, Word, text & images</span>
             <span><LockKeyhole size={14} /> You choose when to send</span>
@@ -254,7 +254,7 @@ export function AIFileAssistant() {
           <div className="ai-art-glow" />
           <div className="ai-art-file"><FileText size={33} /><span>YOUR FILE</span><i /><i /><i /></div>
           <div className="ai-art-sparkle"><WandSparkles size={24} /></div>
-          <div className="ai-art-output"><Sparkles size={15} /> Made just for you</div>
+          <div className="ai-art-output"><Sparkles size={15} /> Result ready</div>
         </div>
       </section>
 
@@ -317,14 +317,14 @@ export function AIFileAssistant() {
 
               <div className="ai-privacy-note">
                 <LockKeyhole size={16} />
-                <p>Your file is sent to Google Gemini only after you agree and submit. Gemini 4 Neon may require a paid API plan; Google charges for usage. If Neon is rate-limited, FileForge retries once with Gemini 4 Hydrogen. FileForge doesn’t save your file, prompt, or result.</p>
+                <p>After you consent, your file and prompt go to Google Gemini. The primary model may require a paid plan, and usage can incur charges. If rate-limited, FileForge retries once with a fallback model. FileForge doesn’t store your input or result.</p>
               </div>
             </div>
 
             <div className="ai-prompt-column">
               <div className="ai-section-heading">
                 <span className="ai-step">02</span>
-                <div><h2>What should Gemini do?</h2><p>Be specific. You can ask questions or request changes.</p></div>
+                <div><h2>What do you need?</h2><p>Describe the result you want.</p></div>
               </div>
               <label className="ai-prompt-label" htmlFor="ai-prompt">Your instruction</label>
               <textarea
@@ -373,14 +373,14 @@ export function AIFileAssistant() {
                   ? <><LoaderCircle className="spin" size={18} /> Working on your file…</>
                   : <><Sparkles size={17} /> Create my result <span aria-hidden="true">→</span></>}
               </button>
-              {busy && <p className="ai-progress-note" role="status" aria-live="polite">Sending your file securely to Google Gemini. Larger documents may take a moment.</p>}
+              {busy && <p className="ai-progress-note" role="status" aria-live="polite">Sending your file to Google Gemini…</p>}
             </div>
           </div>
         ) : (
           <div className="ai-result">
             <div className="ai-result-heading">
               <span className="ai-result-check"><Check size={22} /></span>
-              <div><span className="eyebrow">YOUR RESULT IS READY</span><h2>Made from your file.</h2><p>Review it here, copy it, or save a PDF.</p></div>
+              <div><span className="eyebrow">RESULT</span><h2>Your result is ready.</h2></div>
             </div>
             <div className="ai-result-source"><FileText size={16} /><span>Based on <strong>{file?.name}</strong></span></div>
             <div className="ai-result-content">{result}</div>
@@ -398,16 +398,6 @@ export function AIFileAssistant() {
         {error && <p className="ai-error" role="alert"><AlertCircle size={17} />{error}</p>}
       </section>
 
-      {!result && (
-        <section className="ai-how-it-works">
-          <div><span className="eyebrow">A FEW THINGS TO KNOW</span><h2>Useful, with you in control.</h2></div>
-          <div className="ai-promise-grid">
-            <article><span>01</span><h3>Your instruction leads</h3><p>Ask for a summary, a rewrite, extracted details, or something tailored to your task.</p></article>
-            <article><span>02</span><h3>You approve the upload</h3><p>The file and prompt go to Google Gemini only after you check the consent box and submit.</p></article>
-            <article><span>03</span><h3>Keep what you need</h3><p>Copy the answer or download a clean PDF. FileForge doesn’t retain your input or result.</p></article>
-          </div>
-        </section>
-      )}
     </main>
   );
 }

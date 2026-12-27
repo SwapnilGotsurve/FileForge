@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { auth } from "@/auth";
 import { ToolWorkspace } from "@/components/tool-workspace";
 import { isAuthConfigured } from "@/lib/auth/config";
@@ -56,13 +56,12 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
         />
       </div>
       <section className="tool-info">
-        <h2>Simple, secure, and right here in your browser.</h2>
+        <h2>Processing details</h2>
         <p>{tool.slug === "ocr-pdf"
-          ? "Your PDF stays on this device and is never uploaded. The OCR language pack is downloaded from the OCR provider the first time you use it. For best results, use a recent browser and keep your file under 50 MB."
+          ? "Your PDF stays on this device. The OCR language pack downloads on first use. Files are limited to 50 MB."
           : tool.category === "Image tools"
-            ? "Your JPG, PNG, or WebP image stays on this device and is never uploaded. Preview it, adjust the settings, and download a fresh copy; the original file is never changed. Input images are limited to 50 MB, and output images to 12,000 px per side and 40 megapixels."
-            : "Choose your file to begin. FileForge processes this tool locally on your device; your document is not uploaded to a server. For best results, use a recent version of your browser and keep each file under 50 MB."}</p>
-        <p style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 13, fontSize: 11 }}><ShieldCheck size={15} color="#53a27b" /> No account or installation required.</p>
+            ? "Images stay on this device. Inputs are limited to 50 MB; outputs to 12,000 px per side and 40 megapixels."
+            : "Your PDF stays in your browser and is not uploaded. Files are limited to 50 MB."}</p>
       </section>
     </main>
   );

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { isAuthConfigured, isGoogleConfigured } from "@/lib/auth/config";
 import { redirectSignedInUser } from "@/lib/auth/guards";
 import { LoginForm } from "@/components/auth/login-form";
@@ -46,7 +45,6 @@ export default async function LoginPage({
       <section className="auth-card">
         <span className="eyebrow">WELCOME BACK</span>
         <h1>Sign in to FileForge</h1>
-        <p>Pick up right where your files left off.</p>
         {!authReady && (
           <div className="notice-box auth-setup-note" role="status">
             Add <code>MONGODB_URI</code> and <code>AUTH_SECRET</code> to <code>.env.local</code> to enable sign-in.
@@ -59,8 +57,6 @@ export default async function LoginPage({
           returnTo={safeReturnTo(params.callbackUrl)}
           initialError={loginError(params.error)}
         />
-        <p className="auth-privacy-note">Google accounts must use Continue with Google. Email/password sign-in requires a verified FileForge password account.</p>
-        <p className="auth-bottom">Need a hand? <Link href="/tools">Use FileForge without signing in</Link></p>
       </section>
     </main>
   );

@@ -32,7 +32,7 @@ export function HistoryList({ userId }: { userId: string }) {
       {snapshot.entries.length === 0 ? (
         <div className="simple-card">
           <h2>No saved history</h2>
-          <p>Completed tools will appear here on this browser. FileForge stores only operation details, never your documents.</p>
+          <p>Completed operations appear here. Your files are never saved.</p>
           <Link className="button" href="/tools">Choose a tool</Link>
         </div>
       ) : (
@@ -56,7 +56,7 @@ export function HistoryList({ userId }: { userId: string }) {
               </li>
             ))}
           </ul>
-          <p className="history-privacy">History is stored only in this browser. Output files are not saved.</p>
+          <p className="history-privacy">History stays in this browser. Files are never saved.</p>
         </section>
       )}
     </>

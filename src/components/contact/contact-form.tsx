@@ -68,8 +68,7 @@ export function ContactForm() {
     <section className="simple-card contact-form-panel" aria-labelledby="contact-form-title">
       <div className="contact-form-heading">
         <span className="eyebrow">SEND A MESSAGE</span>
-        <h2 id="contact-form-title">We’re listening</h2>
-        <p>Share a question, report a problem, or send feedback.</p>
+        <h2 id="contact-form-title">Send a message</h2>
       </div>
       {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
       <form className="contact-form" onSubmit={submit}>

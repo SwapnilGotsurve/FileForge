@@ -23,12 +23,12 @@ export default async function SettingsPage() {
         </div>
         <div className="simple-card">
           <h2>Password</h2>
-          <p>To change a password, request a secure reset link sent to your verified email address.</p>
+          <p>Reset it using a secure link sent to your verified email.</p>
           <Link className="button button-secondary" href="/forgot-password">Reset password</Link>
         </div>
         <div className="simple-card">
           <h2>Processing history</h2>
-          <p>Review or clear operation details stored on this device.</p>
+          <p>Manage operation details stored on this device.</p>
           <Link className="button button-secondary" href="/history">View file history</Link>
         </div>
         <AccountSecuritySettings mfaEnabled={user.mfaEnabled === true} userId={user._id.toHexString()} />

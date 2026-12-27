@@ -3,19 +3,19 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 
-type DeliveryState = "pending" | "preview" | "failed" | "required";
+type DeliveryState = "pending" | "preview" | "fallback" | "failed" | "required";
+
+const deliveryMessages: Record<DeliveryState, string> = {
+  pending: "Verify your email to unlock account settings and history.",
+  preview: "The verification link is in the development server terminal.",
+  fallback: "Resend couldn't deliver the email. The verification link is in the development server terminal.",
+  failed: "We couldn't prepare a verification link. Check the server logs and try again.",
+  required: "Verify your email to unlock account settings and history.",
+};
 
 export function EmailVerificationNotice({ state }: { state: DeliveryState }) {
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState(
-    state === "failed"
-      ? "We couldn't deliver the verification email. Check the sender configuration, then request a fresh link."
-      : state === "preview"
-        ? "This development setup prints the verification link in the terminal running npm run dev."
-        : state === "required"
-          ? "Verify your email to unlock account settings, history, and other account features."
-          : "Your account is signed in with limited access until you verify your email.",
-  );
+  const [feedback, setFeedback] = useState(deliveryMessages[state]);
   const [error, setError] = useState("");
 
   async function resend() {

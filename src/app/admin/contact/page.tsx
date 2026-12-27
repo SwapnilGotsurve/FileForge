@@ -66,7 +66,6 @@ export default async function AdminContactPage({
             <Link className="text-button admin-back-link" href="/admin">← Admin dashboard</Link>
             <span className="eyebrow">SUPPORT OPERATIONS</span>
             <h1>Contact inbox</h1>
-            <p className="lead">Review every contact form submission and follow up with its sender.</p>
           </div>
           <SignOutButton />
         </div>

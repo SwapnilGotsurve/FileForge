@@ -40,14 +40,14 @@ export default async function ToolsPage({
     <main className="page-shell">
       <header className="page-intro">
         <span className="eyebrow">THE FILEFORGE TOOLKIT</span>
-        <h1>{isPdfCategory ? "PDF tools" : "All tools, one place."}</h1>
+        <h1>{isPdfCategory ? "PDF tools" : "All tools"}</h1>
         <p>{isPdfCategory
           ? "Browse every tool for organizing, optimizing, and converting PDFs."
-          : "Little jobs, handled. Pick a tool to get started — more useful tools are on their way."}</p>
+          : "Choose a tool to get started."}</p>
       </header>
       <section className="tools-ai-feature">
         <div className="tools-ai-icon"><Sparkles size={21} /></div>
-        <div><span className="eyebrow">NEW · AI-POWERED</span><h2>Ask AI to work on your file.</h2><p>Upload a supported document or image, describe what you need, and get a result from Google Gemini.</p></div>
+        <div><span className="eyebrow">AI ASSISTANT</span><h2>Work with a file using AI.</h2><p>Summarize, rewrite, or extract details from supported files.</p></div>
         <Link className="button" href="/ai-assistant">Open AI assistant <ArrowRight size={16} /></Link>
       </section>
       <div className="tool-directory">

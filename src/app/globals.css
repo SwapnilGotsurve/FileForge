@@ -161,11 +161,7 @@ button { color: inherit; }
 .category-card .category-index { color: var(--teal); font-size: 9px; font-weight: 750; letter-spacing: .13em; }
 .category-card h3 { margin: 12px 0 4px; font-size: 15px; }
 .category-card p { margin: 0; color: var(--muted); font-size: 12px; }
-.steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; padding-top: 28px; }
-.step-card { border-top: 1px solid var(--line); padding-top: 18px; }
-.step-number { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
-.step-card h3 { margin: 12px 0 6px; font-size: 16px; }
-.step-card p { margin: 0; color: var(--muted); font-size: 13px; }
+
 .privacy-panel { display: flex; align-items: center; justify-content: space-between; gap: 35px; padding: 40px; border: 1px solid color-mix(in srgb, var(--accent) 13%, var(--line)); border-radius: 20px; background: linear-gradient(125deg, color-mix(in srgb, var(--accent-soft) 88%, var(--surface)), color-mix(in srgb, var(--surface-soft) 80%, var(--surface))); color: var(--ink); }
 .privacy-panel h2 { max-width: 440px; margin: 10px 0; font-size: 29px; letter-spacing: -1px; }
 .privacy-panel p { max-width: 530px; margin: 0; color: var(--muted); }
@@ -187,9 +183,13 @@ button { color: inherit; }
 .footer-inner { max-width: 1200px; min-height: 110px; margin: auto; padding: 26px 28px; display: flex; align-items: center; justify-content: space-between; gap: 25px; }
 .footer-brand { font-size: 17px; }
 .footer-brand .brand-mark { width: 26px; height: 26px; border-radius: 7px; }
-.footer-inner p { margin: 5px 0 0 35px; color: var(--muted); font-size: 11px; }
+.footer-owner { margin: 6px 0 0 35px; color: var(--muted); font-size: 11px; }
 .footer-links { display: flex; gap: 22px; color: var(--muted); font-size: 11px; }
 .footer-links a:hover { color: var(--ink); }
+.footer-socials { display: flex; align-items: center; gap: 8px; }
+.footer-socials a { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); transition: color 160ms ease, border-color 160ms ease, background 160ms ease; }
+.footer-socials a:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.footer-socials svg { width: 15px; height: 15px; }
 .footer-copy { color: var(--muted); font-size: 11px; }
 
 .page-shell { min-height: 60vh; }
@@ -360,15 +360,10 @@ button { color: inherit; }
 .contact-aside-icon, .contact-success-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent); }
 .contact-aside h2 { margin: 18px 0 8px; font-size: 19px; }
 .contact-aside > p { margin: 0; line-height: 1.65; }
-.contact-help-list { margin: 22px 0; padding: 0 !important; display: grid; gap: 15px; list-style: none; }
-.contact-help-list li { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 12px; }
-.contact-help-list svg { flex: 0 0 auto; color: var(--teal); }
-.contact-aside .contact-aside-note { padding: 12px; border-radius: 9px; background: var(--surface-soft); color: var(--muted); font-size: 11px; }
 .contact-aside > a { display: inline-flex; margin-top: 17px; color: var(--teal); font-size: 12px; font-weight: 700; }
 .contact-form-panel { padding: 25px; }
 .contact-form-heading { margin-bottom: 17px; }
 .contact-form-heading h2 { margin: 5px 0 3px; font-size: 20px; }
-.contact-form-heading p { margin: 0; font-size: 12px; }
 .contact-form { display: grid; gap: 15px; }
 .contact-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .contact-form label { min-width: 0; display: grid; gap: 7px; font-size: 11px; font-weight: 680; }
@@ -635,7 +630,6 @@ button { color: inherit; }
   .tool-grid, .directory-group .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .tool-card { min-height: 177px; padding: 15px; }
   .category-grid { grid-template-columns: repeat(2, 1fr); }
-  .steps-grid { grid-template-columns: repeat(2, 1fr); gap: 23px 17px; }
   .privacy-panel { padding: 27px; gap: 20px; }
   .privacy-panel h2 { font-size: 23px; }
   .privacy-pill { width: 100px; height: 100px; font-size: 9px; }
@@ -860,18 +854,10 @@ button { color: inherit; }
 .ai-submit-button { min-width: 206px; white-space: nowrap; }
 .ai-progress-note { grid-column: 1 / -1; margin: -10px 0 0; color: var(--muted); text-align: right; font-size: 10px; }
 .ai-error { margin: 20px 0 0; padding: 11px 13px; display: flex; align-items: center; gap: 8px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); border-radius: 10px; background: var(--accent-soft); color: var(--accent-hover); font-size: 11px; }
-.ai-how-it-works { max-width: 1050px; margin: 52px auto 0; }
-.ai-how-it-works > div:first-child h2 { margin: 8px 0 22px; font-size: 25px; letter-spacing: -.8px; }
-.ai-promise-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.ai-promise-grid article { padding-top: 15px; border-top: 1px solid var(--line); }
-.ai-promise-grid article > span { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
-.ai-promise-grid h3 { margin: 8px 0 4px; font-size: 13px; }
-.ai-promise-grid p { max-width: 270px; margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
 .ai-result { max-width: 780px; margin: auto; }
 .ai-result-heading { display: flex; align-items: center; gap: 13px; }
 .ai-result-check { width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--success) 13%, var(--surface)); color: var(--success); }
 .ai-result-heading h2 { margin: 4px 0 0; font-size: 24px; letter-spacing: -.7px; }
-.ai-result-heading p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
 .ai-result-source { margin: 22px 0 10px; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
 .ai-result-source svg { color: var(--teal); }
 .ai-result-source strong { color: var(--ink); }
@@ -886,7 +872,7 @@ button { color: inherit; }
 @media (max-width: 900px) {
   .ai-hero { margin-right: 20px; margin-left: 20px; padding: 35px 36px; }
   .tools-ai-feature { margin-right: 20px; margin-left: 20px; }
-  .ai-workspace, .ai-how-it-works { margin-right: 20px; margin-left: 20px; }
+  .ai-workspace { margin-right: 20px; margin-left: 20px; }
 }
 @media (max-width: 700px) {
   .ai-home-feature { grid-template-columns: auto minmax(0, 1fr); padding: 25px; gap: 16px; }
@@ -904,9 +890,6 @@ button { color: inherit; }
   .ai-submit-area { grid-column: auto; align-items: stretch; flex-direction: column; gap: 15px; }
   .ai-submit-button { width: 100%; }
   .ai-progress-note { text-align: left; }
-  .ai-how-it-works { margin: 38px 20px 0; }
-  .ai-promise-grid { grid-template-columns: 1fr; gap: 16px; }
-  .ai-promise-grid p { max-width: none; }
 }
 @media (max-width: 420px) {
   .ai-home-feature { padding: 20px; }

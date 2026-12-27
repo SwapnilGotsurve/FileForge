@@ -17,7 +17,7 @@ export default async function RegisterPage() {
   return (
     <main className="page-shell auth-page">
       <section className="auth-card">
-        <span className="eyebrow">A BETTER WAY TO WORK</span>
+        <span className="eyebrow">NEW ACCOUNT</span>
         <h1>Create your account</h1>
         {!authReady && (
           <div className="notice-box auth-setup-note" role="status">

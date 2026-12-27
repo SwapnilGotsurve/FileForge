@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
       <section className="auth-card">
         <span className="eyebrow">ACCOUNT RECOVERY</span>
         <h1>Forgot your password?</h1>
-        <p>Enter the email on your account. If it can be recovered, we’ll send a private reset link.</p>
+        <p>Enter your account email. If eligible, we’ll send a reset link.</p>
         {!enabled && (
           <div className="notice-box auth-setup-note" role="status">
             Password recovery needs MongoDB, an Auth.js secret, and a verified Resend sender.

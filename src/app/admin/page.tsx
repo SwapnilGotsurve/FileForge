@@ -180,9 +180,6 @@ export default async function AdminPage({
           <h1>Admin dashboard</h1>
           <SignOutButton />
         </div>
-        <div className="admin-welcome notice-box" role="status">
-          Signed in as {user.email}. Administrator access and role protection are controlled by the server-side <code>ADMIN_EMAILS</code> allowlist.
-        </div>
         <SystemHealth />
         <section className="simple-card admin-inbox-preview" aria-labelledby="admin-inbox-title">
           <div className="admin-panel-heading">

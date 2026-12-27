@@ -54,17 +54,19 @@ export async function POST(request: Request) {
       }
     }
 
+    let preview = isLocalEmailPreviewEnabled();
     let emailDeliveryFailed = false;
     if (user && !user.emailVerified && user.passwordHash) {
       try {
-        await sendVerificationEmail(user._id.toHexString(), user.email);
+        const delivery = await sendVerificationEmail(user._id.toHexString(), user.email);
+        preview = delivery.preview;
+        emailDeliveryFailed = delivery.fallback;
       } catch (error) {
-        console.error("Verification email delivery failed:", error instanceof Error ? error.name : "UnknownError");
+        console.error("Verification link preparation failed:", error instanceof Error ? error.message : "UnknownError");
         emailDeliveryFailed = true;
       }
     }
 
-    const preview = isLocalEmailPreviewEnabled();
     return Response.json({
       preview,
       ...(process.env.NODE_ENV === "development" ? { emailDeliveryFailed } : {}),
