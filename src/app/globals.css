@@ -399,6 +399,8 @@ button { color: inherit; }
 .auth-fields .password-field-wrap { width: 100%; }
 .auth-fields .password-field-input { padding-right: 44px; }
 .auth-fields .password-visibility-button:disabled { opacity: .55; cursor: not-allowed; }
+.auth-mfa-option { display: grid; gap: 9px; margin-top: -5px; }
+.auth-mfa-toggle { justify-self: start; padding: 0; color: var(--teal); font-size: 10px; font-weight: 650; }
 .auth-password-requirements { margin: 1px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 9px; list-style: none; color: var(--muted); font-size: 9px; font-weight: 450; }
 .auth-password-requirements li { display: flex; align-items: center; gap: 5px; }
 .auth-password-requirements svg { flex: 0 0 auto; }

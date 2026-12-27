@@ -23,6 +23,7 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState("");
+  const [showMfaField, setShowMfaField] = useState(false);
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +40,7 @@ export function LoginForm({
         redirectTo: returnTo,
       });
       if (!result || result.error) {
-        setError("We couldn't sign you in. Check your email, password, and authenticator code, and make sure your email is verified.");
+        setError("We couldn't sign you in. Check your email and password; if you use multi-factor authentication, open the code option and enter your code.");
         return;
       }
       router.replace(result.url ?? returnTo);
@@ -100,24 +101,39 @@ export function LoginForm({
             >{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
           </span>
         </label>
-        <label htmlFor="login-code">
-          Authenticator or recovery code <span className="optional-label">If enabled</span>
-          <input
-            id="login-code"
-            name="code"
-            type="text"
-            inputMode="text"
-            autoComplete="one-time-code"
-            pattern="(?:[0-9]{6}|[A-Za-z0-9_-]{12})"
-            maxLength={12}
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value.slice(0, 12));
-              setError("");
+        <div className="auth-mfa-option">
+          <button
+            className="text-button auth-mfa-toggle"
+            type="button"
+            aria-expanded={showMfaField}
+            aria-controls="login-code-panel"
+            onClick={() => {
+              if (showMfaField) setCode("");
+              setShowMfaField(!showMfaField);
             }}
             disabled={!authReady || busy}
-          />
-        </label>
+          >{showMfaField ? "Hide authenticator code" : "Use an authenticator or recovery code"}</button>
+          <div id="login-code-panel" hidden={!showMfaField}>
+            <label htmlFor="login-code">
+              Authenticator or recovery code
+              <input
+                id="login-code"
+                name="code"
+                type="text"
+                inputMode="text"
+                autoComplete="one-time-code"
+                pattern="(?:[0-9]{6}|[A-Za-z0-9_-]{12})"
+                maxLength={12}
+                value={code}
+                onChange={(event) => {
+                  setCode(event.target.value.slice(0, 12));
+                  setError("");
+                }}
+                disabled={!authReady || busy}
+              />
+            </label>
+          </div>
+        </div>
         <div className="auth-options"><span>Use your account password</span><Link href="/forgot-password">Forgot password?</Link></div>
         <button className="button auth-submit" type="submit" disabled={!authReady || busy}>
           {busy ? <><LoaderCircle className="spin" size={17} /> Signing in…</> : "Sign in"}
