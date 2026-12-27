@@ -27,3 +27,8 @@ export const contactFormSchema = z.object({
       "Remove unsupported control characters from your message.",
     ),
 });
+
+export const adminContactMessageActionSchema = z.object({
+    messageId: z.string().regex(/^[a-f\d]{24}$/i),
+    action: z.enum(["resolve", "reopen", "delete"]),
+});

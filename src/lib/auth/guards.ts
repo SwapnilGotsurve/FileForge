@@ -21,13 +21,14 @@ async function sessionUser() {
   if (!id) return null;
   const db = await getMongoDb();
   const user = await db.collection<UserDocument>("users").findOne({ _id: id });
-  if (!user || user.isDisabled || user.sessionVersion !== session.user.sessionVersion) return null;
+  if (!user || user.isDisabled || (user.sessionVersion ?? 0) !== session.user.sessionVersion) return null;
   return { session, user };
 }
 
 export async function redirectSignedInUser() {
   if (!isAuthConfigured()) return;
-  if (await sessionUser()) redirect("/dashboard");
+  const result = await sessionUser();
+  if (result) redirect(isAdminEmail(result.user.email) ? "/admin" : "/dashboard");
 }
 
 async function hasMfaChallenge(session: SessionClaims) {

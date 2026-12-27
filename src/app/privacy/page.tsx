@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           <h2>Security and limitations</h2>
           <p>Local processing reduces file transfer but does not replace your own backups or security practices. Treat downloaded files as you would other documents and use a trusted, up-to-date browser.</p>
           <h2>Changes and contact</h2>
-          <p>Account deletion requires a time-limited email confirmation and removes the account and linked authentication records. It does not erase operation history stored separately in a browser; clear that history from the FileForge history page or settings. Contact messages are sent to the configured support inbox through Resend in production and are not stored in FileForge’s database. During local development, they are shown in the development server terminal. Do not include passwords or private documents in a contact message. This policy may be updated as the service develops.</p>
+          <p>Account deletion requires a time-limited email confirmation and removes the account and linked authentication records. It does not erase operation history stored separately in a browser; clear that history from the FileForge history page or settings. Contact form submissions, including the sender’s name, email, topic, and message, are stored in a restricted FileForge support inbox so administrators can respond. Email notifications are sent when delivery is configured; local development notifications are shown in the development server terminal. Administrators can resolve or delete submissions, and administrative actions are recorded in the audit log. Do not include passwords or private documents in a contact message.</p>
         </div>
       </article>
     </main>

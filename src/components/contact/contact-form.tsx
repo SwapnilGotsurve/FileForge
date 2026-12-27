@@ -15,7 +15,6 @@ export function ContactForm() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
-  const [preview, setPreview] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -29,12 +28,11 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim() || undefined, email, topic, message }),
       });
-      const result = (await response.json()) as { message?: string; error?: string; preview?: boolean };
+      const result = (await response.json()) as { message?: string; error?: string };
       if (!response.ok) {
         setError(result.error ?? "We couldn't send your message. Please try again.");
         return;
       }
-      setPreview(result.preview === true);
       setSuccessMessage(result.message ?? "Your message was received.");
       setSent(true);
     } catch {
@@ -48,7 +46,7 @@ export function ContactForm() {
     return (
       <section className="simple-card contact-form-panel contact-success" role="status">
         <span className="contact-success-icon"><CheckCircle2 size={24} /></span>
-        <h2>{preview ? "Preview captured" : "Message sent"}</h2>
+        <h2>Message received</h2>
         <p>{successMessage}</p>
         <button
           className="button button-secondary"
@@ -59,7 +57,6 @@ export function ContactForm() {
             setEmail("");
             setTopic("General question");
             setMessage("");
-            setPreview(false);
             setSuccessMessage("");
           }}
         >Send another message</button>

@@ -13,7 +13,9 @@ const links = [
 ];
 
 export function SiteHeader() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const dashboardHref = session?.user.role === "admin" ? "/admin" : "/dashboard";
+  const dashboardLabel = session?.user.role === "admin" ? "Admin dashboard" : "My dashboard";
   const [menuOpen, setMenuOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement>(null);
@@ -69,7 +71,7 @@ export function SiteHeader() {
                 <Link href="/tools?category=organize" onClick={() => setToolsOpen(false)}>Organize PDF</Link>
                 <Link href="/tools?category=optimize" onClick={() => setToolsOpen(false)}>Optimize PDF</Link>
                 <Link href="/tools?category=convert" onClick={() => setToolsOpen(false)}>Convert files</Link>
-                <Link href="/dashboard" onClick={() => setToolsOpen(false)}>My dashboard</Link>
+                <Link href={dashboardHref} onClick={() => setToolsOpen(false)}>{dashboardLabel}</Link>
               </div>
             )}
           </div>
@@ -80,7 +82,7 @@ export function SiteHeader() {
           {status === "loading" ? (
             <span className="nav-auth-placeholder" aria-hidden="true" />
           ) : status === "authenticated" ? (
-            <Link className="button button-small" href="/dashboard">My dashboard</Link>
+            <Link className="button button-small" href={dashboardHref}>{dashboardLabel}</Link>
           ) : (
             <>
               <Link className="nav-login" href="/login">Log in</Link>
@@ -102,7 +104,7 @@ export function SiteHeader() {
         <nav className="mobile-nav" aria-label="Mobile navigation">
           <Link href="/ai-assistant" onClick={() => setMenuOpen(false)}>AI file assistant</Link>
           <Link href="/tools" onClick={() => setMenuOpen(false)}>All tools</Link>
-          <Link href="/dashboard" onClick={() => setMenuOpen(false)}>My dashboard</Link>
+          <Link href={dashboardHref} onClick={() => setMenuOpen(false)}>{dashboardLabel}</Link>
           {links.map((link) => (
             <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)}>{link.label}</Link>
           ))}

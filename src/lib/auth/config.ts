@@ -37,11 +37,7 @@ export function isEmailDeliveryConfigured() {
 }
 
 export function isContactFormConfigured() {
-  return Boolean(
-    process.env.MONGODB_URI?.trim() &&
-      isEmailDeliveryConfigured() &&
-      (process.env.CONTACT_EMAIL?.trim() || isLocalEmailPreviewEnabled()),
-  );
+  return Boolean(process.env.MONGODB_URI?.trim() && process.env.APP_URL?.trim());
 }
 
 export function getAppUrl() {

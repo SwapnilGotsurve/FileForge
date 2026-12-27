@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { requireUser } from "@/lib/auth/guards";
+import { isAdminEmail } from "@/lib/auth/config";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", description: "Your FileForge account dashboard." };
 
 export default async function DashboardPage() {
   const { user } = await requireUser("/dashboard");
+  if (isAdminEmail(user.email)) redirect("/admin");
   return (
     <main className="page-shell">
       <div className="simple-page">
