@@ -111,7 +111,7 @@ export default function HomePage() {
       <section className="section section-tinted">
         <div className="section-inner">
           <div className="section-heading"><div><span className="eyebrow">THE FORMAT SHOULDN’T BE THE HARD PART</span><h2>Made for your everyday files.</h2></div></div>
-          <div className="format-strip">{["PDF", "JPG", "JPEG"].map((format) => <span className="format-chip" key={format}>{format}</span>)}</div>
+          <div className="format-strip">{["PDF", "JPG", "PNG", "WebP"].map((format) => <span className="format-chip" key={format}>{format}</span>)}</div>
         </div>
       </section>
 

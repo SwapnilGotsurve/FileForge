@@ -18,14 +18,30 @@ export type ProcessedFile = {
     pagesProcessed: number;
     pagesSkipped: number;
   };
+  image?: {
+    originalSize: number;
+    outputSize: number;
+    originalWidth: number;
+    originalHeight: number;
+    width: number;
+    height: number;
+    savedPercent: number;
+    targetSize?: number;
+    targetReached?: boolean;
+    quality?: number;
+  };
 };
-
+export type ImageOutputFormat = "jpeg" | "png" | "webp";
 type ProcessableTool = Omit<ToolDefinition, "icon">;
 type ProcessOptions = {
   pageRange?: string;
   compressionTargetBytes?: number;
   pdfPassword?: string;
   pdfPasswordConfirmation?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageQuality?: number;
+  imageFormat?: ImageOutputFormat;
   ocrLanguage?: "eng" | "spa" | "fra" | "deu" | "ita" | "por";
   onProgress?: (progress: number, status: string) => void;
 };
@@ -48,6 +64,148 @@ async function canvasJpegBytes(canvas: HTMLCanvasElement, quality: number) {
     ),
   );
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+async function canvasImageBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number) {
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (value) => (value ? resolve(value) : reject(new Error("Could not create the image. Try a smaller size."))),
+      mimeType,
+      quality,
+    ),
+  );
+  if (blob.type !== mimeType) {
+    throw new Error(`Your browser cannot export ${mimeType.replace("image/", "").toUpperCase()} images.`);
+  }
+  return blob;
+}
+
+function imageMimeType(file: File): ImageOutputFormat {
+  const extension = file.name.toLowerCase().split(".").pop();
+  if (file.type === "image/png" || extension === "png") return "png";
+  if (file.type === "image/webp" || extension === "webp") return "webp";
+  return "jpeg";
+}
+
+function imageExtension(format: ImageOutputFormat) {
+  return format === "jpeg" ? "jpg" : format;
+}
+
+async function processImage(
+  tool: ProcessableTool,
+  file: File,
+  bytes: ArrayBuffer,
+  options: ProcessOptions,
+): Promise<ProcessedFile> {
+  const sourceFormat = imageMimeType(file);
+  const outputFormat = tool.slug === "resize-image"
+    ? sourceFormat
+    : options.imageFormat ?? "webp";
+  const requestedWidth = tool.slug === "resize-image" ? options.imageWidth : undefined;
+  const requestedHeight = tool.slug === "resize-image" ? options.imageHeight : undefined;
+  const requestedQuality = Math.min(100, Math.max(1, options.imageQuality ?? 82));
+  const targetSize = tool.slug === "compress-image" ? options.compressionTargetBytes : undefined;
+  if (
+    targetSize !== undefined &&
+    (!Number.isSafeInteger(targetSize) || targetSize < 1 || targetSize > file.size)
+  ) {
+    throw new Error("Choose a target size above 0 and no larger than the original image.");
+  }
+  const image = await createImageBitmap(new Blob([bytes], { type: `image/${sourceFormat}` }));
+
+  try {
+    const width = requestedWidth ?? image.width;
+    const height = requestedHeight ?? image.height;
+    if (
+      !Number.isSafeInteger(width) ||
+      !Number.isSafeInteger(height) ||
+      width < 1 ||
+      height < 1 ||
+      width > 12_000 ||
+      height > 12_000 ||
+      width * height > 40_000_000
+    ) {
+      throw new Error("Choose image dimensions up to 12,000 px per side and 40 megapixels total.");
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    try {
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not create an image canvas.");
+      if (outputFormat === "jpeg") {
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, width, height);
+      }
+      context.drawImage(image, 0, 0, width, height);
+      const mimeType = `image/${outputFormat}`;
+      let quality = outputFormat === "png" ? undefined : requestedQuality;
+      let blob: Blob;
+      if (targetSize && outputFormat !== "png") {
+        let lowerQuality = 40;
+        let upperQuality = 100;
+        let bestBlob: Blob | null = null;
+        let bestQuality = 40;
+        const minimumQualityBlob = await canvasImageBlob(canvas, mimeType, 0.4);
+        if (minimumQualityBlob.size <= targetSize) bestBlob = minimumQualityBlob;
+
+        for (let attempt = 0; attempt < 8 && lowerQuality <= upperQuality; attempt += 1) {
+          const candidateQuality = Math.floor((lowerQuality + upperQuality) / 2);
+          const candidate = await canvasImageBlob(canvas, mimeType, candidateQuality / 100);
+          if (candidate.size <= targetSize) {
+            bestBlob = candidate;
+            bestQuality = candidateQuality;
+            lowerQuality = candidateQuality + 1;
+          } else {
+            upperQuality = candidateQuality - 1;
+          }
+        }
+
+        blob = bestBlob ?? minimumQualityBlob;
+        quality = bestBlob ? bestQuality : 40;
+      } else {
+        blob = await canvasImageBlob(canvas, mimeType, (quality ?? 100) / 100);
+      }
+      const filename = `${safeBaseName(file.name)}-${tool.slug.replace("-image", "")}.${imageExtension(outputFormat)}`;
+      const savedPercent = file.size > 0 ? Math.round(((file.size - blob.size) / file.size) * 100) : 0;
+      const message = tool.slug === "resize-image"
+        ? `Resized to ${width} × ${height} px.`
+        : tool.slug === "compress-image"
+          ? outputFormat === "png" && targetSize && blob.size > targetSize
+            ? "PNG is lossless, so its target size could not be reached by reducing quality."
+            : targetSize && blob.size > targetSize
+              ? "The target could not be reached at the minimum supported quality. The best available result is ready."
+              : savedPercent > 0
+                ? `Image optimized and reduced by ${savedPercent}%.`
+                : "Image exported successfully. This format and quality did not reduce the original file size."
+          : `Converted to ${outputFormat === "jpeg" ? "JPG" : outputFormat.toUpperCase()}.`;
+
+      const targetReached = targetSize === undefined ? undefined : blob.size <= targetSize;
+      return {
+        blob,
+        filename,
+        message,
+        image: {
+          originalSize: file.size,
+          outputSize: blob.size,
+          originalWidth: image.width,
+          originalHeight: image.height,
+          width,
+          height,
+          savedPercent,
+          targetSize,
+          targetReached,
+          quality,
+        },
+      };
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } finally {
+    image.close();
+  }
 }
 
 export function compressionQualityForTarget(targetBytes: number, originalSize: number) {
@@ -109,6 +267,10 @@ export async function processFiles(
   const inputBytes = await Promise.all(files.map((file) => file.arrayBuffer()));
 
   switch (tool.slug) {
+    case "compress-image":
+    case "resize-image":
+    case "convert-image":
+      return processImage(tool, files[0], inputBytes[0], options);
     case "merge-pdf": {
       if (files.length < 2) throw new Error("Add at least two PDFs to merge.");
       const output = await PDFDocument.create();

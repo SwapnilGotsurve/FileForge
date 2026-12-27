@@ -317,7 +317,7 @@ export function AIFileAssistant() {
 
               <div className="ai-privacy-note">
                 <LockKeyhole size={16} />
-                <p>Your file is sent to Google Gemini only after you agree and submit. Gemini 4 Neon requires a paid API plan and Google charges for usage. FileForge doesn’t save your file, prompt, or result.</p>
+                <p>Your file is sent to Google Gemini only after you agree and submit. Gemini 4 Neon may require a paid API plan; Google charges for usage. If Neon is rate-limited, FileForge retries once with Gemini 4 Hydrogen. FileForge doesn’t save your file, prompt, or result.</p>
               </div>
             </div>
 

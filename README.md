@@ -23,10 +23,13 @@ Open http://localhost:3000.
 - **Compress PDF** lets you set a target size with a range control or a direct size entry. It tries lossless optimization first; if that cannot meet the target, it attempts a high-quality image-based version. Image-based compression rasterizes pages, so selectable text, links, and forms are not preserved. If the target would require more quality loss than the high-quality pass allows, the best-quality non-rasterized version is kept and the result says the target was not reached.
 - **JPG to PDF** converts selected JPEG images into one PDF.
 - **PDF to JPG** renders each page and downloads the JPG images as a ZIP archive.
+- **Compress Image** targets a chosen file size for JPG, PNG, and WebP images, automatically balancing output quality where the format allows.
+- **Resize Image** resizes an image to exact dimensions and can preserve its aspect ratio.
+- **Convert Image** converts between JPG, PNG, and WebP.
 - **Protect PDF** adds AES-256 password encryption while preserving the PDF content. Passwords are entered and processed in your browser.
 - **Unlock PDF** removes encryption when you provide a password you already know. It does not crack or bypass passwords; AES-128-encrypted files are not currently supported.
 
-Files are limited to 50 MB each, with a maximum of 20 files per selection. Processing happens in the user's browser and may use substantial memory for large documents.
+Files are limited to 50 MB each, with a maximum of 20 files per selection. Image tools process files locally in the user's browser; image files are never uploaded. Image outputs are limited to 12,000 px per side and 40 megapixels. Processing may use substantial memory for large documents.
 
 ## Authentication and AI setup
 
@@ -40,7 +43,7 @@ The app uses Auth.js credentials and Google sign-in, MongoDB Atlas, bcrypt passw
 6. Set `APP_URL` to the exact public origin (`http://localhost:3000` locally and an HTTPS URL in production). `AUTH_TRUST_HOST=true` is for local development or deployments behind a trusted proxy; only enable it in production when the proxy sets and validates the forwarded host.
 7. Set `ADMIN_EMAILS` to a comma-separated list of verified administrator email addresses. Registration never accepts a role from the client. Remove an address from this list to revoke its administrator access.
 8. Start the app with `npm run dev`. Registration is disabled until MongoDB, Auth.js, and Resend are configured. Google sign-in appears only when both OAuth values are set.
-9. **AI File Assistant:** create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY=your-key` in the root `.env` or `.env.local` file. Never prefix it with `NEXT_PUBLIC_`; restart the server after adding it. The assistant uses Gemini 4 Neon, which requires a paid API plan and incurs Google usage charges. It supports PDF, DOCX, TXT, MD, CSV, JSON, PNG, and JPG files up to 10 MB. Submitted files and prompts are sent to Google Gemini only after the user checks the consent box; FileForge does not save the input or AI result, and requests use Gemini's stateless mode. MongoDB enforces the five-request-per-10-minute IP rate limit in production; local development falls back to a process-local limit if MongoDB is unavailable. The result can be copied or downloaded as a PDF.
+9. **AI File Assistant:** create a Gemini API key in Google AI Studio and set `GEMINI_API_KEY=your-key` in the root `.env` or `.env.local` file. Never prefix it with `NEXT_PUBLIC_`; restart the server after adding it. The assistant tries Gemini 4 Neon first and retries once with Gemini 4 Hydrogen if Neon is rate-limited; Google charges for usage, and Gemini 4 Neon may require a paid API plan. It supports PDF, DOCX, TXT, MD, CSV, JSON, PNG, and JPG files up to 10 MB. Submitted files and prompts are sent to Google Gemini only after the user checks the consent box; FileForge does not save the input or AI result, and requests use Gemini's stateless mode. MongoDB enforces the five-request-per-10-minute IP rate limit in production; local development falls back to a process-local limit if MongoDB is unavailable. Persistent provider rate limits can indicate that the project's Gemini API quotas or billing need attention. The result can be copied or downloaded as a PDF.
 
 The app stores account email, optional name, bcrypt password hash, verified status, role, and session version in MongoDB; OAuth identities and hashed, expiring recovery tokens are stored separately. Rate-limit identifiers are hashed and expire automatically. Credentials are never stored in browser local storage. MongoDB indexes are created on first use; a database with duplicate user emails must be cleaned up before the unique email index can be created.
 
