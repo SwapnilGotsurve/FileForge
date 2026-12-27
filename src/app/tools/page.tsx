@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { ToolCard } from "@/components/tool-card";
 import { categories, tools } from "@/lib/tools";
 
@@ -36,6 +38,11 @@ export default async function ToolsPage({
         <h1>All tools, one place.</h1>
         <p>Little jobs, handled. Pick a tool to get started — more useful tools are on their way.</p>
       </header>
+      <section className="tools-ai-feature">
+        <div className="tools-ai-icon"><Sparkles size={21} /></div>
+        <div><span className="eyebrow">NEW · AI-POWERED</span><h2>Ask AI to work on your file.</h2><p>Upload a supported document or image, describe what you need, and get a result from Google Gemini.</p></div>
+        <Link className="button" href="/ai-assistant">Open AI assistant <ArrowRight size={16} /></Link>
+      </section>
       <div className="tool-directory">
         {visibleGroups.map((group) => {
           const category = categories.find((item) => item.name === group.category);

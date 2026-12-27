@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ChevronDown, FileText, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, FileText, Menu, Sparkles, X } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 
 const links = [
@@ -14,6 +14,32 @@ const links = [
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
+  const toolsTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (event.target instanceof Node && !toolsMenuRef.current?.contains(event.target)) {
+        setToolsOpen(false);
+      }
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setToolsOpen(false);
+        toolsTriggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [toolsOpen]);
 
   return (
     <header className="site-header">
@@ -23,22 +49,25 @@ export function SiteHeader() {
           <span>fileforge<span className="brand-period">.</span></span>
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
-          <div className="nav-dropdown-wrap">
+          <Link className="nav-link ai-nav-link" href="/ai-assistant"><Sparkles size={14} /> AI assistant</Link>
+          <div className="nav-dropdown-wrap" ref={toolsMenuRef}>
             <button
+              ref={toolsTriggerRef}
               className="nav-link dropdown-trigger"
               type="button"
               aria-expanded={toolsOpen}
+              aria-controls="tools-dropdown"
               onClick={() => setToolsOpen(!toolsOpen)}
             >
               All tools <ChevronDown size={15} />
             </button>
             {toolsOpen && (
-              <div className="nav-dropdown">
-                <Link href="/tools">Browse all tools</Link>
-                <Link href="/tools?category=organize">Organize PDF</Link>
-                <Link href="/tools?category=optimize">Optimize PDF</Link>
-                <Link href="/tools?category=convert">Convert files</Link>
-                <Link href="/dashboard">My dashboard</Link>
+              <div className="nav-dropdown" id="tools-dropdown">
+                <Link href="/tools" onClick={() => setToolsOpen(false)}>Browse all tools</Link>
+                <Link href="/tools?category=organize" onClick={() => setToolsOpen(false)}>Organize PDF</Link>
+                <Link href="/tools?category=optimize" onClick={() => setToolsOpen(false)}>Optimize PDF</Link>
+                <Link href="/tools?category=convert" onClick={() => setToolsOpen(false)}>Convert files</Link>
+                <Link href="/dashboard" onClick={() => setToolsOpen(false)}>My dashboard</Link>
               </div>
             )}
           </div>
@@ -61,6 +90,7 @@ export function SiteHeader() {
       </div>
       {menuOpen && (
         <nav className="mobile-nav" aria-label="Mobile navigation">
+          <Link href="/ai-assistant" onClick={() => setMenuOpen(false)}>AI file assistant</Link>
           <Link href="/tools" onClick={() => setMenuOpen(false)}>All tools</Link>
           <Link href="/dashboard" onClick={() => setMenuOpen(false)}>My dashboard</Link>
           {links.map((link) => (

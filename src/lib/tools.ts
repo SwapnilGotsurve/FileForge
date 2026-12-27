@@ -115,7 +115,7 @@ export const tools: ToolDefinition[] = [
     accent: "mint",
     accept: "application/pdf,.pdf",
     multiple: false,
-    ready: false,
+    ready: true,
   },
 ];
 

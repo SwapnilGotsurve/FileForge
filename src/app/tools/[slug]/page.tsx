@@ -57,7 +57,9 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       </div>
       <section className="tool-info">
         <h2>Simple, secure, and right here in your browser.</h2>
-        <p>Choose your file to begin. FileForge processes this tool locally on your device; your document is not uploaded to a server. For best results, use a recent version of your browser and keep each file under 50 MB.</p>
+        <p>{tool.slug === "ocr-pdf"
+          ? "Your PDF stays on this device and is never uploaded. The OCR language pack is downloaded from the OCR provider the first time you use it. For best results, use a recent browser and keep your file under 50 MB."
+          : "Choose your file to begin. FileForge processes this tool locally on your device; your document is not uploaded to a server. For best results, use a recent version of your browser and keep each file under 50 MB."}</p>
         <p style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 13, fontSize: 11 }}><ShieldCheck size={15} color="#53a27b" /> No account or installation required.</p>
       </section>
     </main>

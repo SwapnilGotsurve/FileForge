@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowDown, ArrowDownToLine, ArrowUp, Check, Eye, EyeOff, FileText, LoaderCircle, Plus, RotateCcw, Trash2, UploadCloud } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, Check, Eye, EyeOff, FileText, LoaderCircle, Plus, RotateCcw, ScanText, Trash2, UploadCloud } from "lucide-react";
 import type { ToolDefinition } from "@/lib/tools";
 import { processFiles, type ProcessedFile } from "@/lib/process-pdf";
 import { saveHistoryEntry } from "@/lib/history";
@@ -28,6 +28,8 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
   const [showPdfPassword, setShowPdfPassword] = useState(false);
   const [showPdfPasswordConfirmation, setShowPdfPasswordConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ocrLanguage, setOcrLanguage] = useState<"eng" | "spa" | "fra" | "deu" | "ita" | "por">("eng");
+  const [processingProgress, setProcessingProgress] = useState<{ progress: number; status: string } | null>(null);
   const [result, setResult] = useState<ProcessedFile | null>(null);
   const [error, setError] = useState("");
   const [historyWarning, setHistoryWarning] = useState("");
@@ -52,6 +54,9 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
       pdfPasswordBytes <= 127 &&
       pdfPassword === pdfPasswordConfirmation);
   const unlockPasswordValid = tool.slug !== "unlock-pdf" || pdfPassword.length > 0;
+  const hasOptionsAside =
+    files.length > 0 &&
+    ["split-pdf", "compress-pdf", "protect-pdf", "unlock-pdf", "ocr-pdf"].includes(tool.slug);
 
   function setCompressionTargetFromPercent(percent: number) {
     if (!files[0]) return;
@@ -90,6 +95,7 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
 
   async function runTool() {
     setBusy(true);
+    setProcessingProgress({ progress: 0, status: "Preparing your file" });
     setError("");
     setHistoryWarning("");
     setResult(null);
@@ -98,6 +104,8 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
         pageRange,
         pdfPassword,
         pdfPasswordConfirmation,
+        ocrLanguage,
+        onProgress: (progress, status) => setProcessingProgress({ progress, status }),
         compressionTargetBytes: compressionTargetValid
           ? Math.round(compressionTargetValue * 1_000_000)
           : undefined,
@@ -125,6 +133,7 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
       setError(cause instanceof Error ? cause.message : "The file could not be processed.");
     } finally {
       setBusy(false);
+      setProcessingProgress(null);
     }
   }
 
@@ -142,6 +151,7 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
     setPendingFiles([]);
     setResult(null);
     setError("");
+    setProcessingProgress(null);
     setPdfPassword("");
     setPdfPasswordConfirmation("");
     setShowPdfPassword(false);
@@ -161,10 +171,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
     <section className="workspace-card" aria-label={`${tool.name} workspace`}>
       {!result ? (
         <>
-          <div className={`workspace-content ${tool.slug === "protect-pdf" && files.length > 0 ? "workspace-content-protect" : ""}`}>
+          <div className={`workspace-content ${hasOptionsAside ? "workspace-content-with-options" : ""}`}>
           <div className="workspace-upload-column">
           <div
-            className={`upload-zone ${dragging ? "upload-zone-active" : ""} ${tool.slug === "protect-pdf" && files.length > 0 ? "upload-zone-compact" : ""}`}
+            className={`upload-zone ${dragging ? "upload-zone-active" : ""} ${hasOptionsAside ? "upload-zone-compact" : ""}`}
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={(event) => {
@@ -174,10 +184,10 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
             }}
           >
             <span className="upload-symbol"><UploadCloud size={25} /></span>
-            <h2>{tool.slug === "protect-pdf" && files.length > 0 ? "PDF added" : `Drop your ${tool.category === "Convert PDF" && tool.slug === "jpg-to-pdf" ? "images" : "files"} here`}</h2>
-            <p>{tool.slug === "protect-pdf" && files.length > 0 ? "Choose another PDF to replace this one." : "Or choose from your device. Files stay on your device while processing."}</p>
+            <h2>{hasOptionsAside ? "PDF added" : `Drop your ${tool.category === "Convert PDF" && tool.slug === "jpg-to-pdf" ? "images" : "files"} here`}</h2>
+            <p>{hasOptionsAside ? "Choose another PDF to replace this one." : "Or choose from your device. Files stay on your device while processing."}</p>
             <button className="button" type="button" onClick={() => inputRef.current?.click()}>
-              <Plus size={17} /> {tool.slug === "protect-pdf" && files.length > 0 ? "Choose another PDF" : "Choose files"}
+              <Plus size={17} /> {hasOptionsAside ? "Choose another PDF" : "Choose files"}
             </button>
             <input
               ref={inputRef}
@@ -419,6 +429,35 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
               </div>
             </div>
           )}
+          {tool.slug === "ocr-pdf" && files.length > 0 && (
+            <div className="ocr-panel">
+              <div className="ocr-panel-heading">
+                <span className="password-panel-icon"><ScanText size={19} /></span>
+                <div>
+                  <h2>Searchable text</h2>
+                  <p>OCR scans each page and keeps existing selectable text intact.</p>
+                </div>
+              </div>
+              <label className="password-field-label" htmlFor="ocr-language">
+                Document language
+                <select
+                  id="ocr-language"
+                  className="text-input"
+                  value={ocrLanguage}
+                  onChange={(event) => setOcrLanguage(event.target.value as typeof ocrLanguage)}
+                  disabled={busy}
+                >
+                  <option value="eng">English</option>
+                  <option value="spa">Spanish</option>
+                  <option value="fra">French</option>
+                  <option value="deu">German</option>
+                  <option value="ita">Italian</option>
+                  <option value="por">Portuguese</option>
+                </select>
+              </label>
+              <p className="ocr-note">The language pack downloads from the OCR provider on first use. Your PDF stays on this device and is never uploaded.</p>
+            </div>
+          )}
           </div>
           </div>
 
@@ -432,6 +471,15 @@ export function ToolWorkspace({ tool, userId }: { tool: Omit<ToolDefinition, "ic
             </button>
           </div>
           {busy && <p className="processing-note" role="status">Processing locally in your browser. Larger files may take a moment.</p>}
+          {busy && processingProgress && (
+            <div className="ocr-progress" role="status" aria-live="polite">
+              <div className="ocr-progress-label">
+                <span>{processingProgress.status}</span>
+                <span>{Math.round(processingProgress.progress * 100)}%</span>
+              </div>
+              <progress value={processingProgress.progress} max="1" aria-label="OCR processing progress" />
+            </div>
+          )}
         </>
       ) : (
         <div className="result-state" role="status">
