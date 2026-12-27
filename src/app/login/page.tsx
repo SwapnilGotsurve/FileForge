@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isAuthConfigured, isGoogleConfigured } from "@/lib/auth/config";
+import { redirectSignedInUser } from "@/lib/auth/guards";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
@@ -38,6 +39,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const authReady = isAuthConfigured();
   const googleEnabled = authReady && isGoogleConfigured();
+  if (authReady) await redirectSignedInUser();
 
   return (
     <main className="page-shell auth-page">

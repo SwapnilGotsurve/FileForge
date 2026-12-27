@@ -28,15 +28,22 @@ export default async function ToolsPage({
     convert: "Convert PDF",
     image: "Image tools",
   };
+  const isPdfCategory = category === "pdf";
   const activeCategory = category ? categoryMap[category] : undefined;
-  const visibleGroups = activeCategory ? groups.filter((group) => group.category === activeCategory) : groups;
+  const visibleGroups = isPdfCategory
+    ? groups.filter((group) => group.category !== "Image tools")
+    : activeCategory
+      ? groups.filter((group) => group.category === activeCategory)
+      : groups;
 
   return (
     <main className="page-shell">
       <header className="page-intro">
         <span className="eyebrow">THE FILEFORGE TOOLKIT</span>
-        <h1>All tools, one place.</h1>
-        <p>Little jobs, handled. Pick a tool to get started — more useful tools are on their way.</p>
+        <h1>{isPdfCategory ? "PDF tools" : "All tools, one place."}</h1>
+        <p>{isPdfCategory
+          ? "Browse every tool for organizing, optimizing, and converting PDFs."
+          : "Little jobs, handled. Pick a tool to get started — more useful tools are on their way."}</p>
       </header>
       <section className="tools-ai-feature">
         <div className="tools-ai-icon"><Sparkles size={21} /></div>

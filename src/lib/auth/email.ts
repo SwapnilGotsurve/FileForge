@@ -1,16 +1,22 @@
-import { isEmailDeliveryConfigured, requiredEnv, getAppUrl } from "./config";
+import { getAppUrl, isEmailDeliveryConfigured, isLocalEmailPreviewEnabled, requiredEnv } from "./config";
 
 export async function sendAuthEmail({
   to,
   subject,
   text,
   html,
+  replyTo,
 }: {
   to: string;
   subject: string;
   text: string;
   html: string;
+  replyTo?: string;
 }) {
+  if (isLocalEmailPreviewEnabled()) {
+    console.info(`[FileForge development email]\nTo: ${to}\nReply-To: ${replyTo ?? "not set"}\nSubject: ${subject}\n\n${text}`);
+    return;
+  }
   if (!isEmailDeliveryConfigured()) {
     throw new Error("Email delivery is not configured.");
   }
@@ -24,6 +30,7 @@ export async function sendAuthEmail({
       from: requiredEnv("AUTH_EMAIL_FROM"),
       to: [to],
       subject,
+      ...(replyTo ? { reply_to: replyTo } : {}),
       text,
       html,
     }),

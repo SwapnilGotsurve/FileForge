@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, FileText, Menu, Sparkles, X } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { ThemeToggle } from "./theme-toggle";
 
 const links = [
-  { label: "PDF tools", href: "/tools?category=organize" },
+  { label: "PDF tools", href: "/tools?category=pdf" },
   { label: "Image tools", href: "/tools?category=image" },
   { label: "Convert files", href: "/tools?category=convert" },
 ];
 
 export function SiteHeader() {
+  const { status } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement>(null);
@@ -75,8 +77,16 @@ export function SiteHeader() {
         </nav>
         <div className="nav-actions">
           <ThemeToggle />
-          <Link className="nav-login" href="/login">Log in</Link>
-          <Link className="button button-small" href="/register">Get started <span aria-hidden="true">↗</span></Link>
+          {status === "loading" ? (
+            <span className="nav-auth-placeholder" aria-hidden="true" />
+          ) : status === "authenticated" ? (
+            <Link className="button button-small" href="/dashboard">My dashboard</Link>
+          ) : (
+            <>
+              <Link className="nav-login" href="/login">Log in</Link>
+              <Link className="button button-small" href="/register">Get started <span aria-hidden="true">↗</span></Link>
+            </>
+          )}
           <button
             type="button"
             className="mobile-menu-button"
@@ -96,8 +106,12 @@ export function SiteHeader() {
           {links.map((link) => (
             <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)}>{link.label}</Link>
           ))}
-          <Link href="/login" onClick={() => setMenuOpen(false)}>Log in</Link>
-          <Link className="button" href="/register" onClick={() => setMenuOpen(false)}>Get started</Link>
+          {status === "unauthenticated" && (
+            <>
+              <Link href="/login" onClick={() => setMenuOpen(false)}>Log in</Link>
+              <Link className="button" href="/register" onClick={() => setMenuOpen(false)}>Get started</Link>
+            </>
+          )}
         </nav>
       )}
     </header>

@@ -42,7 +42,10 @@ export const adminUserUpdateSchema = z.object({
 export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  name: z.string().trim().min(1).max(80).optional(),
+  name: z.preprocess(
+    (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().trim().min(1).max(80).optional(),
+  ),
 });
 
 export const emailOnlySchema = z.object({ email: emailSchema });

@@ -7,7 +7,7 @@ export default function PrivacyPage() {
     <main className="page-shell">
       <article className="simple-page">
         <span className="eyebrow">YOUR PRIVACY MATTERS</span><h1>Privacy policy</h1>
-        <p className="lead">Last updated: December 25, 2026</p>
+        <p className="lead">Last updated: December 27, 2026</p>
         <div className="simple-card">
           <h2>Files processed in your browser</h2>
           <p>Most PDF and image tools process files locally in your browser; their file contents are not uploaded. Signed-in users can optionally retain up to 50 operation records (tool, file names and sizes, and output name and size) in this browser’s local storage. File contents and output bytes are not included in that history. The optional AI File Assistant is different: after you check the consent box and submit, your selected file and prompt are sent to Google Gemini to generate a response. FileForge does not store the AI file, prompt, or response, and requests use Gemini’s stateless mode. Google handles submitted content under its own privacy and retention terms. AI inputs and results are not saved in local processing history.</p>
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           <h2>Security and limitations</h2>
           <p>Local processing reduces file transfer but does not replace your own backups or security practices. Treat downloaded files as you would other documents and use a trusted, up-to-date browser.</p>
           <h2>Changes and contact</h2>
-          <p>Account deletion requires a time-limited email confirmation and removes the account and linked authentication records. It does not erase operation history stored separately in a browser; clear that history from the FileForge history page or settings. This policy may be updated as the service develops. Contact details will be added before the service is opened to production users.</p>
+          <p>Account deletion requires a time-limited email confirmation and removes the account and linked authentication records. It does not erase operation history stored separately in a browser; clear that history from the FileForge history page or settings. Contact messages are sent to the configured support inbox through Resend in production and are not stored in FileForge’s database. During local development, they are shown in the development server terminal. Do not include passwords or private documents in a contact message. This policy may be updated as the service develops.</p>
         </div>
       </article>
     </main>

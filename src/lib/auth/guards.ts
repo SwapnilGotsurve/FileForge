@@ -25,6 +25,11 @@ async function sessionUser() {
   return { session, user };
 }
 
+export async function redirectSignedInUser() {
+  if (!isAuthConfigured()) return;
+  if (await sessionUser()) redirect("/dashboard");
+}
+
 async function hasMfaChallenge(session: SessionClaims) {
   const challenge = (await cookies()).get(mfaChallengeCookieName)?.value;
   return verifyMfaChallengeToken(

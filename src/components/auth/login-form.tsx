@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Globe2, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { GoogleSignInButton } from "./google-sign-in-button";
 
 export function LoginForm({
   authReady,
@@ -20,6 +21,7 @@ export function LoginForm({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
@@ -37,25 +39,13 @@ export function LoginForm({
         redirectTo: returnTo,
       });
       if (!result || result.error) {
-        setError("We couldn't sign you in. Check your details and make sure your email is verified.");
+        setError("We couldn't sign you in. Check your email, password, and authenticator code, and make sure your email is verified.");
         return;
       }
       router.replace(result.url ?? returnTo);
-      router.refresh();
     } catch {
       setError("Sign-in is temporarily unavailable. Please try again.");
     } finally {
-      setBusy(false);
-    }
-  }
-
-  async function googleSignIn() {
-    setBusy(true);
-    setError("");
-    try {
-      await signIn("google", { redirectTo: returnTo });
-    } catch {
-      setError("Google sign-in is temporarily unavailable. Please try again.");
       setBusy(false);
     }
   }
@@ -75,23 +65,40 @@ export function LoginForm({
             maxLength={254}
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setError("");
+            }}
             disabled={!authReady || busy}
           />
         </label>
         <label htmlFor="login-password">
           Password
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            maxLength={128}
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            disabled={!authReady || busy}
-          />
+          <span className="password-field-wrap">
+            <input
+              id="login-password"
+              className="password-field-input"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              maxLength={128}
+              required
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError("");
+              }}
+              disabled={!authReady || busy}
+            />
+            <button
+              className="password-visibility-button"
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              disabled={!authReady || busy}
+            >{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+          </span>
         </label>
         <label htmlFor="login-code">
           Authenticator or recovery code <span className="optional-label">If enabled</span>
@@ -104,7 +111,10 @@ export function LoginForm({
             pattern="(?:[0-9]{6}|[A-Za-z0-9_-]{12})"
             maxLength={12}
             value={code}
-            onChange={(event) => setCode(event.target.value.slice(0, 12))}
+            onChange={(event) => {
+              setCode(event.target.value.slice(0, 12));
+              setError("");
+            }}
             disabled={!authReady || busy}
           />
         </label>
@@ -116,9 +126,7 @@ export function LoginForm({
       {googleEnabled && (
         <>
           <div className="auth-divider"><span>or</span></div>
-          <button className="button button-secondary auth-google" type="button" onClick={googleSignIn} disabled={busy}>
-            <Globe2 size={17} /> Continue with Google
-          </button>
+          <GoogleSignInButton returnTo={returnTo} disabled={busy} />
         </>
       )}
       <p className="auth-bottom">New to FileForge? <Link href="/register">Create an account</Link></p>

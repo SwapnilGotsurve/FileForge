@@ -19,11 +19,28 @@ export function isGoogleConfigured() {
   return Boolean(process.env.AUTH_GOOGLE_ID?.trim() && process.env.AUTH_GOOGLE_SECRET?.trim());
 }
 
+export function isLocalEmailPreviewEnabled() {
+  return (
+    process.env.NODE_ENV === "development" &&
+    process.env.AUTH_EMAIL_DELIVERY === "console" &&
+    Boolean(process.env.APP_URL?.trim())
+  );
+}
+
 export function isEmailDeliveryConfigured() {
   return Boolean(
-    process.env.RESEND_API_KEY?.trim() &&
-      process.env.AUTH_EMAIL_FROM?.trim() &&
-      process.env.APP_URL?.trim(),
+    isLocalEmailPreviewEnabled() ||
+      (process.env.RESEND_API_KEY?.trim() &&
+        process.env.AUTH_EMAIL_FROM?.trim() &&
+        process.env.APP_URL?.trim()),
+  );
+}
+
+export function isContactFormConfigured() {
+  return Boolean(
+    process.env.MONGODB_URI?.trim() &&
+      isEmailDeliveryConfigured() &&
+      (process.env.CONTACT_EMAIL?.trim() || isLocalEmailPreviewEnabled()),
   );
 }
 
