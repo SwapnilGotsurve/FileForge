@@ -40,7 +40,7 @@ export function LoginForm({
         redirectTo: returnTo,
       });
       if (!result || result.error) {
-        setError("We couldn't sign you in. Check your email and password; if you use multi-factor authentication, open the code option and enter your code.");
+        setError("We couldn't sign you in. Use your FileForge password and verify your email first. If you signed up with Google, choose Continue with Google. If you use multi-factor authentication, enter your code.");
         return;
       }
       router.replace(result.url ?? returnTo);

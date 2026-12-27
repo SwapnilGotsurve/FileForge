@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAuthConfigured, requiredEnv } from "./config";
+import { isAuthConfigured, isTrustedAppOrigin } from "./config";
 
 export function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -9,7 +9,7 @@ export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   try {
-    return new URL(origin).origin === new URL(requiredEnv("APP_URL")).origin;
+    return isTrustedAppOrigin(new URL(origin).origin);
   } catch {
     return false;
   }

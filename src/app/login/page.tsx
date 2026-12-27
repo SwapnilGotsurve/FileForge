@@ -59,7 +59,7 @@ export default async function LoginPage({
           returnTo={safeReturnTo(params.callbackUrl)}
           initialError={loginError(params.error)}
         />
-        <p className="auth-privacy-note">Protected with secure, HTTP-only session cookies.</p>
+        <p className="auth-privacy-note">Google accounts must use Continue with Google. Email/password sign-in requires a verified FileForge password account.</p>
         <p className="auth-bottom">Need a hand? <Link href="/tools">Use FileForge without signing in</Link></p>
       </section>
     </main>
