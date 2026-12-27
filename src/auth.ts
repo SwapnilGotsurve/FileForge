@@ -1,0 +1,99 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import { randomUUID } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { consumeEmailAndAddressLimits } from "@/lib/auth/rate-limit";
+import { isGoogleConfigured, isAdminEmail } from "@/lib/auth/config";
+import { loginSchema } from "@/lib/auth/validation";
+import { normalizeEmail, type UserDocument } from "@/lib/auth/users";
+import { getMongoDb } from "@/lib/mongodb";
+import { mongoAuthAdapter } from "@/lib/auth/adapter";
+
+let timingHash: Promise<string> | undefined;
+
+function getTimingHash() {
+  timingHash ??= bcrypt.hash(randomUUID(), 12);
+  return timingHash;
+}
+
+const credentialProvider = Credentials({
+  name: "Email and password",
+  credentials: {
+    email: { label: "Email", type: "email" },
+    password: { label: "Password", type: "password" },
+  },
+  async authorize(credentials, request) {
+    const parsed = loginSchema.safeParse(credentials);
+    if (!parsed.success) return null;
+    const { email, password } = parsed.data;
+    if (
+      !(await consumeEmailAndAddressLimits(
+        "login",
+        email,
+        request,
+        10,
+        30,
+        15 * 60 * 1000,
+      ))
+    ) {
+      return null;
+    }
+
+    const db = await getMongoDb();
+    const user = await db.collection<UserDocument>("users").findOne({ email: normalizeEmail(email) });
+    const hash = user?.passwordHash ?? (await getTimingHash());
+    const passwordMatches = await bcrypt.compare(password, hash);
+    if (!user || !user.emailVerified || !user.passwordHash || !passwordMatches) return null;
+
+    return {
+      id: user._id.toHexString(),
+      email: user.email,
+      name: user.name,
+      image: user.image,
+      role: user.role,
+      sessionVersion: user.sessionVersion,
+    };
+  },
+});
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  adapter: mongoAuthAdapter,
+  secret: process.env.AUTH_SECRET,
+  trustHost: process.env.AUTH_TRUST_HOST === "true",
+  session: {
+    strategy: "jwt",
+    maxAge: 8 * 60 * 60,
+  },
+  pages: {
+    signIn: "/login",
+  },
+  providers: [
+    credentialProvider,
+    ...(isGoogleConfigured() ? [Google({})] : []),
+  ],
+  callbacks: {
+    async signIn({ account, profile }) {
+      if (account?.provider === "google") {
+        return profile?.email_verified === true;
+      }
+      return true;
+    },
+    async jwt({ token, user }) {
+      if (user) {
+        const email = user.email ? normalizeEmail(user.email) : "";
+        token.role = email && isAdminEmail(email) ? "admin" : "user";
+        token.sessionVersion = user.sessionVersion ?? 0;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user && token.sub) {
+        session.user.id = token.sub;
+        session.user.role = token.role === "admin" ? "admin" : "user";
+        session.user.sessionVersion = Number(token.sessionVersion ?? 0);
+      }
+      return session;
+    },
+  },
+});

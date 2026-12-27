@@ -1,0 +1,46 @@
+import { MongoClient, type Db } from "mongodb";
+import { requiredEnv } from "@/lib/auth/config";
+
+type MongoGlobal = typeof globalThis & {
+  fileForgeMongoClient?: Promise<MongoClient>;
+  fileForgeMongoIndexes?: Promise<void>;
+};
+
+const globalForMongo = globalThis as MongoGlobal;
+
+async function createIndexes(db: Db) {
+  await Promise.all([
+    db.collection("users").createIndex({ email: 1 }, { unique: true }),
+    db.collection("accounts").createIndex(
+      { provider: 1, providerAccountId: 1 },
+      { unique: true },
+    ),
+    db.collection("auth_tokens").createIndex({ purpose: 1, tokenHash: 1 }, { unique: true }),
+    db.collection("auth_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("auth_rate_limits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+  ]);
+}
+
+export async function getMongoDb(): Promise<Db> {
+  if (!globalForMongo.fileForgeMongoClient) {
+    const client = new MongoClient(requiredEnv("MONGODB_URI"), {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10_000,
+    });
+    globalForMongo.fileForgeMongoClient = client.connect().catch((error: unknown) => {
+      globalForMongo.fileForgeMongoClient = undefined;
+      throw error;
+    });
+  }
+
+  const client = await globalForMongo.fileForgeMongoClient;
+  const db = client.db(process.env.MONGODB_DB?.trim() || undefined);
+  if (!globalForMongo.fileForgeMongoIndexes) {
+    globalForMongo.fileForgeMongoIndexes = createIndexes(db).catch((error: unknown) => {
+      globalForMongo.fileForgeMongoIndexes = undefined;
+      throw error;
+    });
+  }
+  await globalForMongo.fileForgeMongoIndexes;
+  return db;
+}

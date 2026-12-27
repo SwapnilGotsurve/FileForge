@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { ToolCard } from "@/components/tool-card";
+import { categories, tools } from "@/lib/tools";
+
+export const metadata: Metadata = {
+  title: "All tools",
+  description: "Browse FileForge tools to merge, split, optimize, and convert PDFs and images.",
+};
+
+const groups = [
+  { name: "Organize PDF", category: "Organize PDF" },
+  { name: "Optimize PDF", category: "Optimize PDF" },
+  { name: "Convert PDF", category: "Convert PDF" },
+  { name: "Image tools", category: "Image tools" },
+];
+
+export default async function ToolsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const { category } = await searchParams;
+  const categoryMap: Record<string, string> = {
+    organize: "Organize PDF",
+    optimize: "Optimize PDF",
+    convert: "Convert PDF",
+    image: "Image tools",
+  };
+  const activeCategory = category ? categoryMap[category] : undefined;
+  const visibleGroups = activeCategory ? groups.filter((group) => group.category === activeCategory) : groups;
+
+  return (
+    <main className="page-shell">
+      <header className="page-intro">
+        <span className="eyebrow">THE FILEFORGE TOOLKIT</span>
+        <h1>All tools, one place.</h1>
+        <p>Little jobs, handled. Pick a tool to get started — more useful tools are on their way.</p>
+      </header>
+      <div className="tool-directory">
+        {visibleGroups.map((group) => {
+          const category = categories.find((item) => item.name === group.category);
+          const groupTools = tools.filter((tool) => tool.category === group.category);
+          return (
+            <section className="directory-group" key={group.name}>
+              <h2>{group.name}</h2>
+              <div className="tool-grid">{groupTools.map((tool) => <ToolCard key={tool.slug} tool={tool} />)}</div>
+              {groupTools.length === 0 && <p className="empty-filter">{category?.description} — tools are coming soon.</p>}
+            </section>
+          );
+        })}
+      </div>
+    </main>
+  );
+}

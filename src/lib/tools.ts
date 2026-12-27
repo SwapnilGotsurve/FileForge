@@ -1,0 +1,135 @@
+import {
+  Combine,
+  FileImage,
+  FileOutput,
+  Image,
+  Layers3,
+  ShieldCheck,
+  ScanText,
+  type LucideIcon,
+} from "lucide-react";
+
+export type ToolCategory =
+  | "Organize PDF"
+  | "Optimize PDF"
+  | "Convert PDF"
+  | "Image tools";
+
+export type ToolDefinition = {
+  slug: string;
+  name: string;
+  description: string;
+  category: ToolCategory;
+  icon: LucideIcon;
+  accent: string;
+  accept: string;
+  multiple: boolean;
+  ready: boolean;
+};
+
+export const tools: ToolDefinition[] = [
+  {
+    slug: "merge-pdf",
+    name: "Merge PDF",
+    description: "Combine PDFs in the order you choose.",
+    category: "Organize PDF",
+    icon: Combine,
+    accent: "peach",
+    accept: "application/pdf,.pdf",
+    multiple: true,
+    ready: true,
+  },
+  {
+    slug: "split-pdf",
+    name: "Split PDF",
+    description: "Extract a page range into a new PDF.",
+    category: "Organize PDF",
+    icon: Layers3,
+    accent: "lavender",
+    accept: "application/pdf,.pdf",
+    multiple: false,
+    ready: true,
+  },
+  {
+    slug: "compress-pdf",
+    name: "Compress PDF",
+    description: "Optimize PDF structure while keeping pages intact.",
+    category: "Optimize PDF",
+    icon: FileOutput,
+    accent: "mint",
+    accept: "application/pdf,.pdf",
+    multiple: false,
+    ready: true,
+  },
+  {
+    slug: "jpg-to-pdf",
+    name: "JPG to PDF",
+    description: "Turn one or more photos into a single PDF.",
+    category: "Convert PDF",
+    icon: FileImage,
+    accent: "blue",
+    accept: "image/jpeg,.jpg,.jpeg",
+    multiple: true,
+    ready: true,
+  },
+  {
+    slug: "pdf-to-jpg",
+    name: "PDF to JPG",
+    description: "Export every PDF page as a JPG image.",
+    category: "Convert PDF",
+    icon: Image,
+    accent: "yellow",
+    accept: "application/pdf,.pdf",
+    multiple: false,
+    ready: true,
+  },
+  {
+    slug: "protect-pdf",
+    name: "Protect PDF",
+    description: "Add password protection to sensitive documents.",
+    category: "Optimize PDF",
+    icon: ShieldCheck,
+    accent: "pink",
+    accept: "application/pdf,.pdf",
+    multiple: false,
+    ready: false,
+  },
+  {
+    slug: "ocr-pdf",
+    name: "OCR PDF",
+    description: "Make scanned pages searchable and selectable.",
+    category: "Optimize PDF",
+    icon: ScanText,
+    accent: "mint",
+    accept: "application/pdf,.pdf",
+    multiple: false,
+    ready: false,
+  },
+];
+
+export const categories: { name: ToolCategory; description: string; href: string }[] = [
+  {
+    name: "Organize PDF",
+    description: "Arrange, combine, and extract pages.",
+    href: "/tools?category=organize",
+  },
+  {
+    name: "Optimize PDF",
+    description: "Smaller, smarter, more searchable files.",
+    href: "/tools?category=optimize",
+  },
+  {
+    name: "Convert PDF",
+    description: "Move between PDFs and everyday formats.",
+    href: "/tools?category=convert",
+  },
+  {
+    name: "Image tools",
+    description: "Get images ready for your documents.",
+    href: "/tools?category=image",
+  },
+];
+
+export function getTool(slug: string) {
+  return tools.find((tool) => tool.slug === slug);
+}

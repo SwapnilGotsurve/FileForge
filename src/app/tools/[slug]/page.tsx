@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ToolWorkspace } from "@/components/tool-workspace";
+import { getTool, tools } from "@/lib/tools";
+
+export function generateStaticParams() {
+  return tools.filter((tool) => tool.ready).map((tool) => ({ slug: tool.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const tool = getTool(slug);
+  return tool
+    ? { title: tool.name, description: `${tool.description} Process files privately in your browser with FileForge.` }
+    : { title: "Tool not found" };
+}
+
+export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const tool = getTool(slug);
+  if (!tool?.ready) notFound();
+  const Icon = tool.icon;
+
+  return (
+    <main className="page-shell">
+      <header className="tool-hero">
+        <nav className="breadcrumb" aria-label="Breadcrumb">
+          <Link href="/tools">All tools</Link><ChevronRight size={13} /><span>{tool.category}</span><ChevronRight size={13} /><span>{tool.name}</span>
+        </nav>
+        <div style={{ display: "flex", alignItems: "center", gap: 13, marginTop: 22 }}>
+          <span className={`tool-icon icon-${tool.accent}`} style={{ margin: 0 }}><Icon size={22} /></span>
+          <div><h1 style={{ margin: 0 }}>{tool.name}</h1></div>
+        </div>
+        <p style={{ marginTop: 10 }}>{tool.description}</p>
+      </header>
+      <div className="tool-main">
+        <ToolWorkspace
+          tool={{
+            slug: tool.slug,
+            name: tool.name,
+            description: tool.description,
+            category: tool.category,
+            accent: tool.accent,
+            accept: tool.accept,
+            multiple: tool.multiple,
+            ready: tool.ready,
+          }}
+        />
+      </div>
+      <section className="tool-info">
+        <h2>Simple, secure, and right here in your browser.</h2>
+        <p>Choose your file to begin. FileForge processes this tool locally on your device; your document is not uploaded to a server. For best results, use a recent version of your browser and keep each file under 50 MB.</p>
+        <p style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 13, fontSize: 11 }}><ShieldCheck size={15} color="#53a27b" /> No account or installation required.</p>
+      </section>
+    </main>
+  );
+}
